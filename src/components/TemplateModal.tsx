@@ -28,7 +28,7 @@ export function TemplateModal({ open, templates, selectedId, onSelect, onCancel,
           <p>適合顯示版面較小或項目較少的圖文選單。</p>
           <div className="template-grid">{compact.map(t => <TemplateCard key={t.id} template={t} active={t.id === selectedId} onClick={() => onSelect(t.id)} />)}</div>
         </section>
-        <div className="modal-actions"><button className="btn secondary" onClick={onCancel}>取消</button><button className="btn primary" onClick={onApply}>套用</button></div>
+        <div className="modal-actions"><button className="btn secondary" onClick={onCancel}>取消</button><button className="btn primary" disabled={!templates.some(template => template.id === selectedId)} onClick={onApply}>套用</button></div>
       </div>
     </div>
   );

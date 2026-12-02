@@ -6,6 +6,7 @@ import { RichMenuEditor } from './components/RichMenuEditor';
 import { PhoneSimulator } from './components/PhoneSimulator';
 import { TemplateModal } from './components/TemplateModal';
 import { defaultTemplate, templates } from './domain/templates';
+import { resolveMenuTemplate } from './domain/menuGenerator';
 import type { RichMenuDraft } from './domain/types';
 
 const STORAGE_KEY = 'linetech.richmenu.v01';
@@ -55,7 +56,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(draft.initialDisplay === 'show');
   const [toast, setToast] = useState('');
 
-  const template = useMemo(() => templates.find(t => t.id === draft.templateId) ?? defaultTemplate, [draft.templateId]);
+  const template = useMemo(() => resolveMenuTemplate(draft.templateId, draft.customTemplate) ?? defaultTemplate, [draft.templateId, draft.customTemplate]);
 
   useEffect(() => {
     setMenuOpen(draft.initialDisplay === 'show');
@@ -73,9 +74,10 @@ export default function App() {
   };
 
   const applyTemplate = () => {
-    const next = templates.find(t => t.id === pendingTemplateId) ?? defaultTemplate;
+    const next = templates.find(t => t.id === pendingTemplateId);
+    if (!next) { setTemplateOpen(false); return; }
     const nextActions = Object.fromEntries(next.areas.map(a => [a.id, draft.actions[a.id] ?? { id: a.id, type: 'none', value: '' }]));
-    setDraft({ ...draft, templateId: next.id, actions: nextActions, imageDataUrl: '', imageName: '' });
+    setDraft({ ...draft, templateId: next.id, customTemplate: undefined, generatorDesign: undefined, actions: nextActions, imageDataUrl: '', imageName: '' });
     setTemplateOpen(false);
   };
 

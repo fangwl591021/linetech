@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RichMenuTemplate, ActionType } from '../domain/types';
+import { isSafeMenuUri } from '../domain/menuGenerator';
 import { useTraining, resolveRule, ruleMessages, welcomeText } from './trainingState';
 import { useAssets, usableCoupons } from './trainingAssets';
 
@@ -9,7 +10,7 @@ export interface MobileMenuConfig {
 }
 export const emptyMenu:MobileMenuConfig={title:'',start:'',end:'',barText:'選單',show:true,actions:{}};
 export const mobileMenuKey='linetech.mobile.menu.v2';
-export interface SavedMenu { templateId:string; imageDataUrl:string; imageName:string; config:MobileMenuConfig }
+export interface SavedMenu { templateId:string; customTemplate?:RichMenuTemplate; generatorDesign?:unknown; imageDataUrl:string; imageName:string; config:MobileMenuConfig }
 export function loadMenu():SavedMenu|null {
   try {const data=JSON.parse(localStorage.getItem(mobileMenuKey)||'null');return data&&typeof data.templateId==='string'&&data.config?.actions?data:null;}catch{return null;}
 }
@@ -20,7 +21,7 @@ export function validateMenu(config:MobileMenuConfig,template:RichMenuTemplate):
   return template.areas.some(a=>config.actions[a.id]&&config.actions[a.id].type!=='none')&&template.areas.every(a=>{
     const action=config.actions[a.id];if(!action||action.type==='none')return true;
     if(!action.value.trim())return false;
-    if(action.type==='url'){try {const url=new URL(action.value);if(!['https:','http:'].includes(url.protocol))return false;}catch{return false;}}
+    if(action.type==='url'&&!isSafeMenuUri(action.value))return false;
     if(['url','coupon'].includes(action.type)&&!action.label.trim())return false;
     return true;
   });

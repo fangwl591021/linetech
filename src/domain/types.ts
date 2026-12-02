@@ -29,6 +29,8 @@ export interface RichMenuDraft {
   endDate: string;
   endTime: string;
   templateId: string;
+  customTemplate?: RichMenuTemplate;
+  generatorDesign?: unknown;
   imageDataUrl: string;
   imageName: string;
   actions: Record<string, RichMenuAction>;

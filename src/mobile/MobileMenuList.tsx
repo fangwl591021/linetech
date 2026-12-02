@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {ChevronLeft,CircleHelp} from 'lucide-react';
 import type {SavedMenu} from './MobileMenuPractice';
 import {loadMenu} from './MobileMenuPractice';
-import {templates} from '../domain/templates';
+import {resolveMenuTemplate} from '../domain/menuGenerator';
 
 export interface MenuRecord extends SavedMenu {
   id:string;
@@ -13,10 +13,10 @@ const KEY='linetech.mobile.menu.records.v1';
 export function readMenuRecords():MenuRecord[]{
   try {
     const raw=localStorage.getItem(KEY);
-    if(raw!==null){const data=JSON.parse(raw);if(Array.isArray(data))return data.filter(x=>x&&typeof x.id==='string'&&x.config?.actions&&templates.some(t=>t.id===x.templateId));}
+    if(raw!==null){const data=JSON.parse(raw);if(Array.isArray(data))return data.filter(x=>x&&typeof x.id==='string'&&x.config?.actions&&resolveMenuTemplate(x.templateId,x.customTemplate));}
   }catch{/* Preserve legacy fallback. */}
   const legacy=loadMenu();
-  return legacy&&templates.some(t=>t.id===legacy.templateId)?[{...legacy,id:'legacy-menu',draft:false}]:[];
+  return legacy&&resolveMenuTemplate(legacy.templateId,legacy.customTemplate)?[{...legacy,id:'legacy-menu',draft:false}]:[];
 }
 export function writeMenuRecords(records:MenuRecord[]):boolean{
   try{localStorage.setItem(KEY,JSON.stringify(records));return true;}catch{return false;}

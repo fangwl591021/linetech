@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { templates } from '../domain/templates';
 import type { RichMenuTemplate } from '../domain/types';
+import { mergeGeneratedActions, prepareGeneratorDesign, resolveMenuTemplate, type MenuGeneratorResult } from '../domain/menuGenerator';
+import { MenuGenerator } from '../components/MenuGenerator';
 import { presetIndustries, richMenuPresets } from './presets';
 import { PresetEditor } from './PresetEditor';
 import type { PresetEditorResult } from './PresetEditor';
@@ -91,6 +93,7 @@ export function MobileRichMenuSimulator() {
   const training=useTraining();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [presetOpen, setPresetOpen] = useState(false);
+  const [generatorOpen, setGeneratorOpen] = useState(false);
   const [presetIndustry, setPresetIndustry] = useState('全部');
   const [pendingPresetId, setPendingPresetId] = useState<string | null>(null);
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
@@ -101,6 +104,8 @@ export function MobileRichMenuSimulator() {
   const [menuHelp,setMenuHelp]=useState(false);
   const [menuStatus,setMenuStatus]=useState('');
   const [templateId, setTemplateId] = useState<string | null>(null);
+  const [customTemplate, setCustomTemplate] = useState<RichMenuTemplate | undefined>();
+  const [generatorDesign, setGeneratorDesign] = useState<unknown>();
   const [menuConfig,setMenuConfig]=useState<MobileMenuConfig>(()=>({...emptyMenu,actions:{}}));
   const [menuError,setMenuError]=useState('');
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
@@ -113,6 +118,9 @@ export function MobileRichMenuSimulator() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const preparedGeneratorDesign = useMemo(() => generatorOpen ? prepareGeneratorDesign(
+    generatorDesign, menuConfig.actions, menuConfig.barText, menuConfig.show ? 'show' : 'hide'
+  ) : undefined, [generatorOpen, generatorDesign, menuConfig.actions, menuConfig.barText, menuConfig.show]);
 
   const banners = [
     ['官方帳號訊息費折抵方案', 'LINE 商家俱樂部會員獨享'],
@@ -137,8 +145,8 @@ export function MobileRichMenuSimulator() {
   };
 
   const selectedTemplate = useMemo(
-    () => templates.find(t => t.id === templateId) ?? null,
-    [templateId]
+    () => resolveMenuTemplate(templateId, customTemplate),
+    [templateId, customTemplate]
   );
 
   const selectedPreset = useMemo(
@@ -161,16 +169,16 @@ export function MobileRichMenuSimulator() {
   const canNext = Boolean(selectedTemplate && imageDataUrl);
   const currentMenu=menuRecords.find(record=>menuState(record)==='current');
   const isMenuEditor=['step1','step2','step3'].includes(page);
-  const shownTemplate=isMenuEditor?selectedTemplate:templates.find(t=>t.id===currentMenu?.templateId)??null;
+  const shownTemplate=isMenuEditor?selectedTemplate:resolveMenuTemplate(currentMenu?.templateId,currentMenu?.customTemplate);
   const shownImage=isMenuEditor?imageDataUrl:currentMenu?.imageDataUrl??'';
   const shownConfig=isMenuEditor?menuConfig:currentMenu?.config??emptyMenu;
 
-  const closeMenuOverlays=()=>{setPickerOpen(false);setPresetOpen(false);setEditingPresetId(null);setPendingPresetId(null);setPendingTemplateId(null);};
-  const createMenu=()=>{closeMenuOverlays();setEditMenuId(null);setTemplateId(null);setImageDataUrl('');setImageName('');setMenuLabels([]);setMenuConfig({...emptyMenu,actions:{}});setDone(false);setMenuError('');setMenuStatus('');setPage('step1');};
-  const editMenu=(record:MenuRecord)=>{closeMenuOverlays();setEditMenuId(record.id);setTemplateId(record.templateId);setImageDataUrl(record.imageDataUrl);setImageName(record.imageName);setMenuLabels(record.labels??[]);setMenuConfig({...record.config,actions:{...record.config.actions}});setDone(false);setMenuError('');setMenuStatus('');setPage('step1');};
+  const closeMenuOverlays=()=>{setPickerOpen(false);setPresetOpen(false);setGeneratorOpen(false);setEditingPresetId(null);setPendingPresetId(null);setPendingTemplateId(null);};
+  const createMenu=()=>{closeMenuOverlays();setEditMenuId(null);setTemplateId(null);setCustomTemplate(undefined);setGeneratorDesign(undefined);setImageDataUrl('');setImageName('');setMenuLabels([]);setMenuConfig({...emptyMenu,actions:{}});setDone(false);setMenuError('');setMenuStatus('');setPage('step1');};
+  const editMenu=(record:MenuRecord)=>{closeMenuOverlays();setEditMenuId(record.id);setTemplateId(record.templateId);setCustomTemplate(record.customTemplate);setGeneratorDesign(record.generatorDesign);setImageDataUrl(record.imageDataUrl);setImageName(record.imageName);setMenuLabels(record.labels??[]);setMenuConfig({...record.config,actions:{...record.config.actions}});setDone(false);setMenuError('');setMenuStatus('');setPage('step1');};
   const persistMenu=(draft:boolean)=>{
     if(!selectedTemplate||!imageDataUrl)return;
-    const record:MenuRecord={id:editMenuId??(Date.now()+'-'+Math.random().toString(36).slice(2)),draft,templateId:selectedTemplate.id,imageDataUrl,imageName,labels:menuLabels,config:menuConfig};
+    const record:MenuRecord={id:editMenuId??(Date.now()+'-'+Math.random().toString(36).slice(2)),draft,templateId:selectedTemplate.id,customTemplate,generatorDesign,imageDataUrl,imageName,labels:menuLabels,config:menuConfig};
     const next=[record,...menuRecords.filter(x=>x.id!==record.id)];
     if(!writeMenuRecords(next)){setMenuError('本機儲存失敗，請縮小圖片或清理空間');return;}
     setMenuRecords(next);setEditMenuId(record.id);setDone(!draft);setMenuError('');setMenuStatus(draft?'本機草稿已儲存，可於待設定重新開啟。':'圖文選單已儲存於本機，未發布至 LINE。');
@@ -188,6 +196,8 @@ export function MobileRichMenuSimulator() {
     if(templateId!==pendingTemplateId){
       setMenuConfig(v=>({...v,actions:{}}));
       setTemplateId(pendingTemplateId);
+      setCustomTemplate(undefined);
+      setGeneratorDesign(undefined);
       setImageDataUrl('');
       setImageName('');
       setMenuLabels([]);
@@ -207,7 +217,7 @@ export function MobileRichMenuSimulator() {
       const img=new Image();img.onload=()=>{
         const allowed=selectedTemplate.size==='large'?[[2500,1686],[1200,810],[800,540]]:[[2500,843],[1200,405],[800,270]];
         if(!allowed.some(([w,h])=>img.width===w&&img.height===h)){setMenuError('圖片尺寸不符，'+selectedTemplate.label+'可用：'+allowed.map(([w,h])=>w+' × '+h).join('、')+' px');return;}
-        setImageDataUrl(url);setImageName(file.name);setMenuLabels([]);setDone(false);
+        setImageDataUrl(url);setImageName(file.name);setGeneratorDesign(undefined);setMenuLabels([]);setDone(false);
       };img.onerror=()=>setMenuError('圖片無法讀取');img.src=url;
     };
     reader.onerror=()=>setMenuError('檔案讀取失敗');
@@ -229,6 +239,8 @@ export function MobileRichMenuSimulator() {
   const applyEditedPreset = (result: PresetEditorResult) => {
     if (!editingPreset) return;
     setTemplateId(editingPreset.templateId);
+    setCustomTemplate(undefined);
+    setGeneratorDesign(undefined);
     setMenuConfig(v=>({...v,actions:{}}));
     setImageDataUrl(result.imageDataUrl);
     setImageName(`Linetech 自訂範本｜${result.brandName}`);
@@ -240,15 +252,42 @@ export function MobileRichMenuSimulator() {
     setPendingPresetId(null);
   };
 
+  const applyGeneratedMenu = (result: MenuGeneratorResult) => {
+    setTemplateId(result.template.id);
+    setCustomTemplate(result.template);
+    setGeneratorDesign(result.design);
+    setImageDataUrl(result.imageDataUrl);
+    setImageName(result.imageName);
+    setMenuLabels(result.labels);
+    setMenuConfig(current=>{
+      const mergedActions = mergeGeneratedActions(result, current.actions, preparedGeneratorDesign);
+      return {
+        ...current,
+        barText:result.chatBarText,
+        show:result.initialDisplay==='show',
+        actions:Object.fromEntries(result.template.areas.map((area,index)=>[
+          area.id,
+          {...mergedActions[area.id],label:mergedActions[area.id].label??result.labels[index]??`功能 ${area.id}`}
+        ]))
+      };
+    });
+    setDone(false);
+    setMenuError('');
+    setGeneratorOpen(false);
+  };
+
   const reset = () => {
     setPage('home');
     setMenuConfig({...emptyMenu,actions:{}});setMenuError('');setMenuStatus('');setMenuHelp(false);setEditMenuId(null);
     setPickerOpen(false);
     setPresetOpen(false);
+    setGeneratorOpen(false);
     setPresetIndustry('全部');
     setPendingPresetId(null);
     setEditingPresetId(null);
     setTemplateId(null);
+    setCustomTemplate(undefined);
+    setGeneratorDesign(undefined);
     setPendingTemplateId(null);
     setImageDataUrl('');
     setImageName('');
@@ -462,6 +501,7 @@ export function MobileRichMenuSimulator() {
             {page==='menu-list'&&menuHelp&&<div className="mobile-teaching-note"><strong>目前顯示的選單</strong><span>本機教學依儲存的使用期間判斷目前顯示、已預約或待設定；待設定包含本機草稿及已過期選單。此分類為教學實作，非實機資料驗證。</span></div>}
             {page==='menu-list'&&menuStatus&&<p role="status">{menuStatus}</p>}
             {page==='step1'&&<div className="mobile-teaching-note"><strong>Linetech 原創範本・教學擴充</strong><span>可修改品牌、三種配色及每格文字，套用時同步帶入對應版型。「選擇預設圖片」在選版型後可使用，教學版以原創圖庫替代官方圖庫。實機列出 2500px 尺寸；教學版仍兼容既有 1200px、800px 尺寸。</span><button className="menu-library-shortcut" onClick={openPresetLibrary}>Linetech 原創範本庫</button></div>}
+            {page==='step1'&&<div className="mobile-teaching-note"><strong>選單生成器・教學擴充</strong><span>編輯圖片、格數、文字與網址，套用後同步帶入版型與點擊動作。</span><button className="menu-generator-shortcut" onClick={()=>setGeneratorOpen(true)}>選單生成器</button></div>}
             {isMenuEditor&&imageName&&<div className="mobile-teaching-note"><div className="mobile-file-status">已選擇：{imageName}</div>{menuLabels.length>0&&<div className="linetech-label-summary">選單文字：{menuLabels.join('・')}</div>}<button className="menu-library-shortcut" onClick={()=>persistMenu(true)}>儲存本機教學草稿</button></div>}</>:<><h2>教學控制台</h2>
           <p>首頁與群發入口依最新實機截圖；圖文選單後續步驟依官方規則建立，畫面仍待新版 App 核對。</p></>}
           {menuError&&<p role="alert" className="menu-practice-error">{menuError}</p>}
@@ -479,6 +519,7 @@ export function MobileRichMenuSimulator() {
           <div className="mobile-teaching-note"><strong>官方操作資料・畫面核對</strong><span>首頁及群發入口依實機圖；圖文選單後續、優惠券、圖文訊息與集點卡依官方功能規則模擬，最新手機子頁仍待核對。</span><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-sendmsg/" target="_blank" rel="noreferrer">訊息發送手冊</a><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-richmenu/" target="_blank" rel="noreferrer">圖文選單手冊</a><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-richmessage/" target="_blank" rel="noreferrer">圖文訊息版型</a><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-coupon/" target="_blank" rel="noreferrer">優惠券手冊</a><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-stampcard/" target="_blank" rel="noreferrer">集點卡手冊</a></div></>}
         </aside>
       </div>
+      {generatorOpen&&<MenuGenerator design={preparedGeneratorDesign} onClose={()=>setGeneratorOpen(false)} onApply={applyGeneratedMenu}/>}
     </div>
   );
 }

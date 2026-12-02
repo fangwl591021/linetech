@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Expand, List } from 'lucide-react';
 import type { ActionType, RichMenuDraft, RichMenuTemplate } from '../domain/types';
 import { templates } from '../domain/templates';
 import { DesktopPresetLibrary } from './DesktopPresetLibrary';
 import type { DesktopPresetResult } from './DesktopPresetLibrary';
+import { MenuGenerator } from './MenuGenerator';
+import { mergeGeneratedActions, prepareGeneratorDesign, type MenuGeneratorResult } from '../domain/menuGenerator';
 
 interface Props {
   draft: RichMenuDraft;
@@ -27,7 +29,12 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
   const [imageError, setImageError] = useState('');
   const [expanded, setExpanded] = useState<string>(template.areas[0]?.id ?? 'A');
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [generatorOpen, setGeneratorOpen] = useState(false);
   const [imageMenuOpen, setImageMenuOpen] = useState(false);
+  const preparedGeneratorDesign = useMemo(() => generatorOpen ? prepareGeneratorDesign(
+    draft.generatorDesign, draft.actions,
+    draft.chatBarTextMode === 'custom' ? draft.chatBarText : '選單', draft.initialDisplay
+  ) : undefined, [generatorOpen, draft.generatorDesign, draft.actions, draft.chatBarTextMode, draft.chatBarText, draft.initialDisplay]);
 
   const patch = <K extends keyof RichMenuDraft>(key: K, value: RichMenuDraft[K]) => onChange({ ...draft, [key]: value });
 
@@ -63,7 +70,7 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
           setImageError(`圖片比例與目前版型不符。偵測到 ${img.width}×${img.height}，請使用${template.size === 'large' ? '大版型' : '小版型'}比例。`);
           return;
         }
-        onChange({ ...draft, imageDataUrl: dataUrl, imageName: file.name });
+        onChange({ ...draft, imageDataUrl: dataUrl, imageName: file.name, generatorDesign: undefined });
       };
       img.src = dataUrl;
     };
@@ -87,11 +94,31 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
     onChange({
       ...draft,
       templateId: nextTemplate.id,
+      customTemplate: undefined,
+      generatorDesign: undefined,
       imageDataUrl: result.imageDataUrl,
       imageName: `Linetech 自訂範本｜${result.brandName}`,
       actions: nextActions
     });
     setLibraryOpen(false);
+  };
+
+  const applyGeneratedMenu = (result: MenuGeneratorResult) => {
+    onChange({
+      ...draft,
+      templateId: result.template.id,
+      customTemplate: result.template,
+      generatorDesign: result.design,
+      imageDataUrl: result.imageDataUrl,
+      imageName: result.imageName,
+      actions: mergeGeneratedActions(result, draft.actions, preparedGeneratorDesign),
+      chatBarTextMode: 'custom',
+      chatBarText: result.chatBarText,
+      initialDisplay: result.initialDisplay
+    });
+    setImageError('');
+    setExpanded(result.template.areas[0]?.id ?? 'A');
+    setGeneratorOpen(false);
   };
 
   return (
@@ -144,7 +171,7 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
               {draft.imageName && <small className="file-name">{draft.imageName}</small>}
             </div>
             <div className="official-flow-note">目前官方網頁版流程：圖片「設定」可上傳背景圖，或「為每個區塊個別建立圖片」。Linetech 圖庫為額外教學擴充。</div>
-            <div className="linetech-desktop-extension"><button className="btn linetech-library-btn" onClick={() => {setImageMenuOpen(false);setLibraryOpen(true);}}>Linetech 原創範本庫</button><div>教學擴充・可編輯品牌、顏色與選單文字</div></div>
+            <div className="linetech-desktop-extension"><button className="btn linetech-library-btn" onClick={() => {setImageMenuOpen(false);setLibraryOpen(true);}}>Linetech 原創範本庫</button><button className="btn linetech-library-btn menu-generator-launch" onClick={() => {setImageMenuOpen(false);setGeneratorOpen(true);}}>選單生成器</button><div>教學擴充・編輯圖片、文字與點擊動作後直接套用</div></div>
             {imageError && <div className="error-box">{imageError}</div>}
             <div className="action-head"><span>動作</span><div><button className="icon-btn"><List size={17}/></button><button className="icon-btn active"><Expand size={17}/></button></div></div>
             <div className="action-list">
@@ -176,6 +203,7 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
       <button className="back-list" onClick={onBack}>‹ 返回一覽</button>
 
       {libraryOpen&&<DesktopPresetLibrary open={true} onClose={() => setLibraryOpen(false)} onApply={applyPreset} />}
+      {generatorOpen&&<MenuGenerator design={preparedGeneratorDesign} onClose={() => setGeneratorOpen(false)} onApply={applyGeneratedMenu} />}
     </section>
   );
 }

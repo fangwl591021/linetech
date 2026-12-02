@@ -1,0 +1,17 @@
+.menu-generator-overlay{position:fixed;inset:0;z-index:1500;background:#16251fd1;padding:18px;display:flex;align-items:center;justify-content:center}
+.menu-generator-dialog{display:flex;flex-direction:column;width:100%;height:100%;max-width:1700px;background:#f8f7f3;border-radius:16px;overflow:hidden;box-shadow:0 24px 90px #0005;position:relative}
+.menu-generator-header{display:flex;align-items:center;gap:22px;padding:13px 20px;background:#fff;border-bottom:1px solid #dce5de;flex-shrink:0;color:#243e30}
+.menu-generator-header>div{display:flex;flex-direction:column;gap:3px}
+.menu-generator-header strong{font-size:18px}.menu-generator-header span{font-size:11px;color:#647368}
+.menu-generator-header p{flex:1;margin:0;font-size:13px;color:#58695f;line-height:1.5}
+.menu-generator-header button{display:grid;place-items:center;flex-shrink:0;width:38px;height:38px;border:1px solid #dce5de;border-radius:8px;background:#fff;cursor:pointer;color:#243e30}
+.menu-generator-header button:focus-visible,.menu-generator-retry:focus-visible{outline:3px solid #325f4a;outline-offset:2px}
+.menu-generator-dialog iframe{display:block;flex:1;min-height:0;width:100%;border:0;background:#f8f7f3}
+.menu-generator-status,.menu-generator-error{padding:10px 20px;font-size:13px;flex-shrink:0;line-height:1.5}
+.menu-generator-status{background:#edf3e9;color:#325f4a}.menu-generator-error{background:#fff0ec;color:#a33c28}
+.menu-generator-retry{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid #325f4a;border-radius:8px;padding:10px 18px;color:#325f4a;cursor:pointer}
+.linetech-desktop-extension .menu-generator-launch{margin-left:8px;background:#325f4a;border-color:#325f4a;color:#fff}
+.menu-generator-launch:hover{filter:brightness(.94)}
+.menu-generator-shortcut{align-self:flex-start;background:#325f4a;border:1px solid #325f4a;border-radius:7px;padding:10px 17px;font-weight:700;font-size:13px;color:#fff;cursor:pointer}
+.menu-generator-shortcut:focus-visible{outline:3px solid #9abc9e;outline-offset:2px}
+@media(max-width:720px){.menu-generator-overlay{padding:0}.menu-generator-dialog{border-radius:0}.menu-generator-header{padding:10px 12px;gap:10px;flex-wrap:wrap}.menu-generator-header>div{flex:1}.menu-generator-header p{order:3;flex-basis:100%;font-size:12px}.menu-generator-header strong{font-size:16px}.linetech-desktop-extension .menu-generator-launch{margin:8px 0 0}}
