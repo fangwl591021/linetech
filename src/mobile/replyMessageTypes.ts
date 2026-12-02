@@ -2,8 +2,9 @@ export const replyMessageTypes = [
   '文字', '照片', '圖文訊息', '多頁訊息', '影片', '優惠券', '進階影片訊息', '貼圖', '語音訊息',
 ] as const;
 
+export const welcomeMessageTypes = [...replyMessageTypes, '問卷調查'] as const;
 export const replyMessageLimit = 5;
-export type ReplyMessageType = typeof replyMessageTypes[number];
+export type ReplyMessageType = typeof welcomeMessageTypes[number];
 
 export interface TypedReplyMessage {
   id: string;

@@ -14,6 +14,7 @@ import { useAssets, usableCoupons } from './mobile/trainingAssets';
 
 const STORAGE_KEY = 'linetech.richmenu.v01';
 const DesktopAutoReply = lazy(() => import('./components/DesktopAutoReply'));
+const DesktopWelcome = lazy(() => import('./components/DesktopWelcome'));
 
 function localDate(offsetDays = 0) {
   const d = new Date();
@@ -55,7 +56,7 @@ function loadDraft(): RichMenuDraft {
 }
 
 export default function App({ onShareCoupon }: { onShareCoupon: (couponId: string) => void }) {
-  const [module, setModule] = useState<'rich-menu'|'coupon'|'autoreply'>('rich-menu');
+  const [module, setModule] = useState<'rich-menu'|'coupon'|'autoreply'|'welcome'>('rich-menu');
   const [page, setPage] = useState<'landing'|'editor'>('landing');
   const [draft, setDraft] = useState<RichMenuDraft>(() => loadDraft());
   const [templateOpen, setTemplateOpen] = useState(false);
@@ -151,8 +152,8 @@ export default function App({ onShareCoupon }: { onShareCoupon: (couponId: strin
         <Sidebar active={module} onNavigate={next => { setModule(next); setCouponId(null); }} />
         <main className="main-stage">
           <div className="oa-workspace">
-            {module === 'autoreply' ? <Suspense fallback={<p className="workspace-content" role="status">載入自動回應訊息…</p>}>
-              <DesktopAutoReply />
+            {module === 'autoreply' || module === 'welcome' ? <Suspense fallback={<p className="workspace-content" role="status">載入訊息設定…</p>}>
+              {module === 'welcome' ? <DesktopWelcome /> : <DesktopAutoReply />}
             </Suspense> : module === 'coupon' ? <CouponManager
               mode="desktop"
               onBack={() => setModule('rich-menu')}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RichMenuTemplate, ActionType } from '../domain/types';
 import { isSafeMenuUri } from '../domain/menuGenerator';
-import { useTraining, resolveRule, ruleMessages, welcomeText } from './trainingState';
+import { readWelcomeMessages, useTraining, resolveRule, ruleMessages, welcomeText } from './trainingState';
 import { useAssets, usableCoupons } from './trainingAssets';
 import { CouponPreview, grantCampaignCouponForPractice, grantCouponForPractice, type CouponPracticeSession } from '../components/CouponPreview';
 import { ReplyMessageContent } from './AutoReplyMessages';
@@ -93,15 +93,29 @@ export function CustomerPractice({ template, image, config, context = 'menu', va
     setMessages(current => [...current, { role: 'friend', text: value }, ...replies]);
     setText('');setNotice(!training.autoEnabled?'自動回應已停用':rule?'已觸發：'+(rule.title||rule.keyword||'自動回應'):'沒有符合的回應規則');
   };
-  const follow=()=>{setMessages(training.welcomeEnabled?training.welcome.map(text=>({role:'oa',text:welcomeText(text)})):[]);setNotice(training.welcomeEnabled?'已模擬加入好友':'歡迎訊息已停用');setOpen(config.show);};
+  function follow(event: 'join' | 'unblock') {
+    const welcome = training.welcomeEnabled ? readWelcomeMessages(training) : [];
+    setOpenedAsset(null);
+    setMessages(welcome.map(message => ({ role: 'oa', message })));
+    const eventNotice = event === 'join' ? '已模擬加入好友' : '已模擬解除封鎖';
+    setNotice(!training.welcomeEnabled ? '歡迎訊息已停用' : welcome.length ? eventNotice : '尚未儲存歡迎訊息');
+    setOpen(config.show);
+  }
   const tap=(id:string)=>{const a=config.actions[id];if(!a||a.type==='none'){setNotice('區域 '+id+' 尚未設定動作');return;}if(a.type==='text'){send(a.value);return;}if(a.type==='coupon'){if(assets.coupons.some(x=>x.id===a.value&&x.status==='saved')){setOpenedAsset(a.value);setNotice('');}else setNotice('找不到已建立優惠券');return;}if(a.type==='reward'){if(assets.reward?.published){setOpenedAsset('reward');setNotice('');}else setNotice('尚未公開集點卡');return;}setNotice((actionLabels[a.type]+'：'+a.value)+'（僅模擬，不會開啟外部服務）');};
   return <div className={desktop ? 'customer-practice customer-practice--desktop' : 'customer-practice'}
     role={desktop ? 'region' : undefined} aria-label={desktop ? '顧客聊天室測試' : undefined}>
     <h3>{desktop ? '顧客聊天室測試' : '顧客手機即時測試'}</h3>
     {!desktop && <small>Linetech 教學擴充・本機模擬</small>}
-    <div className="customer-practice-tools">{context!=='reply'&&<button onClick={follow}>模擬加入好友</button>}<button onClick={()=>{setMessages([]);setNotice('');}}>清空對話</button>{context==='menu'&&<label><input type="checkbox" checked={frame} onChange={e=>setFrame(e.target.checked)}/>熱區</label>}</div>
+    <div className="customer-practice-tools">
+      {context !== 'reply' && <button type="button" className={context === 'welcome' ? 'customer-practice-join' : undefined}
+        onClick={() => follow('join')}>模擬加入好友</button>}
+      {context === 'welcome' && <button type="button" onClick={() => follow('unblock')}>模擬解除封鎖</button>}
+      <button type="button" onClick={() => { setMessages([]); setNotice(''); }}>清空對話</button>
+      {context === 'menu' && <label><input type="checkbox" checked={frame} onChange={e => setFrame(e.target.checked)} />熱區</label>}
+    </div>
     <div className="customer-phone" hidden={desktop && Boolean(openedAsset)}><div className="customer-head"><span aria-hidden="true">‹</span><strong>康立全球智能系統</strong><span aria-hidden="true">☰</span></div><div className="customer-chat" ref={chatRef} aria-live="polite">
-      {desktop && messages.length === 0 && <p className="customer-practice-empty">傳送一則訊息，查看已啟用規則的回應。</p>}
+      {desktop && messages.length === 0 && <p className="customer-practice-empty">{context === 'welcome'
+        ? '模擬新好友加入或解除封鎖，查看收到的歡迎訊息。' : '傳送一則訊息，查看已啟用規則的回應。'}</p>}
       {messages.map((m,i)=>
       <div key={i} className={'customer-chat-row '+m.role}>
         {m.role==='oa'&&<span className="customer-avatar">K</span>}

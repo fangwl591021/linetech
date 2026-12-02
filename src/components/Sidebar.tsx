@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 interface SidebarProps {
-  active: 'rich-menu' | 'coupon' | 'autoreply';
+  active: 'rich-menu' | 'coupon' | 'autoreply' | 'welcome';
   onNavigate: (page: SidebarProps['active']) => void;
 }
 
@@ -36,8 +36,9 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
 
       <div className="sidebar-divider" />
       <div className="nav-group open">
-        <NavItem icon={<MessagesSquare size={19}/>} label="聊天室相關" active={active === 'rich-menu'} expanded />
-        <div className="subnav">加入好友的歡迎訊息</div>
+        <NavItem icon={<MessagesSquare size={19}/>} label="聊天室相關" active={active === 'rich-menu' || active === 'welcome'} expanded />
+        <button type="button" className={`subnav desktop-subnav${active === 'welcome' ? ' active' : ''}`}
+          aria-current={active === 'welcome' ? 'page' : undefined} onClick={() => onNavigate('welcome')}>加入好友的歡迎訊息</button>
         <button type="button" className={`subnav desktop-subnav${active === 'rich-menu' ? ' active' : ''}`}
           aria-current={active === 'rich-menu' ? 'page' : undefined} onClick={() => onNavigate('rich-menu')}>圖文選單</button>
       </div>

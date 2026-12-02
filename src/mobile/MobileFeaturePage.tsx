@@ -16,27 +16,24 @@ import {
   Link2,
   MapPin,
   MessageCircle,
-  Mic,
   MousePointer2,
   Pencil,
   Phone,
-  PlaySquare,
   Plus,
   QrCode,
   Search,
   Settings,
   Share2,
-  Smile,
   Smartphone,
-  Ticket,
   Trash2,
   UserPlus,
   X
 } from 'lucide-react';
 
-import { readTraining, updateTraining, useTraining, welcomeText, type ReplyRule } from './trainingState';
+import { updateTraining, useTraining, type ReplyRule } from './trainingState';
 import { AutoReplyMessages, AutoReplyMessagesPreview } from './AutoReplyMessages';
 import { AutoReplySchedule } from './AutoReplySchedule';
+import { useWelcomeEditor } from './useWelcomeEditor';
 import { replyScheduleLabel, savedReplySchedule, useAutoReplyEditor } from './useAutoReplyEditor';
 
 import { AssetEditors } from './AssetEditors';
@@ -87,8 +84,6 @@ const featureTitles: Record<FeatureKey, string> = {
   notifications: '通知'
 };
 
-const messageTypes = ['文字','照片','圖文訊息','多頁訊息','影片','優惠券','進階影片訊息','貼圖','語音訊息','問卷調查'];
-
 function Header({ title, onBack, right }: { title: string; onBack: () => void; right?: ReactNode }) {
   return (
     <div className="oa-mobile-header feature-official-header">
@@ -131,42 +126,27 @@ function FeatureRouter({ feature, onBack, onOpenRichMenu, onOpenBroadcast }: Pro
 }
 
 function WelcomePage({ onBack }: { onBack: () => void }) {
-  const [messages, setMessages] = useState(()=>readTraining().welcome);
-  const config=useTraining();
-  const [settingsOpen,setSettingsOpen]=useState(false);
-  const insert=(i:number,token:string)=>setMessages(v=>v.map((x,idx)=>idx===i?(x+token).slice(0,500):x));
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const { messages, setMessages, welcomeEnabled, changeEnabled, valid, feedback, save } = useWelcomeEditor();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [toast,setToast]=useState('');
-  const flash=(t:string)=>{setToast(t);setTimeout(()=>setToast(''),1500);};
-  const add=(type:string)=>{
-    if(messages.length>=5){flash('最多可設定 5 則歡迎訊息');return;}
-    if(type!=='文字'){flash('此格式尚未完成，先使用文字練習');return;}
-    setMessages(v=>[...v,'']);
-    setPickerOpen(false);
-  };
+
   return (
-    <div className="oa-mobile-screen official-feature-screen">
-      <Header title="加入好友的歡迎訊息" onBack={onBack} right={<button className="feature-text-link" onClick={()=>setPreviewOpen(true)}>預覽</button>}/>
-      <div className="official-feature-body welcome-editor-body">
-        {messages.map((m,i)=>(
-          <section className="welcome-message-row" key={i}>
-            <div className="broadcast-slot-avatar">K</div>
-            <div className="welcome-message-card">
-              <div className="welcome-message-head"><strong>訊息 {i+1}</strong><button onClick={()=>setMessages(v=>v.filter((_,idx)=>idx!==i))}><X size={17}/></button></div>
-              <textarea maxLength={500} value={m} onChange={e=>setMessages(v=>v.map((x,idx)=>idx===i?e.target.value:x))}/>
-              <div className="welcome-tools"><button onClick={()=>insert(i,'😊')}><Smile size={15}/> 表情貼</button><button onClick={()=>insert(i,'[好友顯示名稱]')}>好友顯示名稱</button><button onClick={()=>insert(i,'[帳號名稱]')}>帳號名稱</button><span>{m.length}/500</span></div>
-            </div>
-          </section>
-        ))}
-        <button className="official-add-outline" disabled={messages.length>=5} onClick={()=>setPickerOpen(true)}><Plus size={19}/> 新增</button>
-        <button className="official-sub-link" onClick={()=>setSettingsOpen(v=>!v)}>回應設定</button>
-        {settingsOpen&&<section className="official-form-section"><label className="official-switch-row"><span>加入好友的歡迎訊息</span><input type="checkbox" checked={config.welcomeEnabled} onChange={e=>{if(!updateTraining({welcomeEnabled:e.target.checked}))flash('儲存失敗');}}/></label></section>}
+    <div className="oa-mobile-screen official-feature-screen welcome-feature-screen">
+      <Header title="加入好友的歡迎訊息" onBack={onBack}
+        right={<button className="feature-text-link" onClick={()=>setPreviewOpen(true)}>預覽</button>}/>
+      <AutoReplyMessages purpose="welcome" messages={messages} onChange={setMessages} />
+      <div className="welcome-settings">
+        <button type="button" className="official-sub-link" aria-expanded={settingsOpen}
+          onClick={()=>setSettingsOpen(open => !open)}>回應設定</button>
+        {settingsOpen && <label className="auto-schedule-toggle">
+          加入好友的歡迎訊息
+          <input type="checkbox" role="switch" checked={welcomeEnabled}
+            onChange={event=>changeEnabled(event.currentTarget.checked)} />
+        </label>}
+        {feedback && <p className="welcome-feedback" role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
       </div>
-      <div className="official-bottom-save"><button disabled={!messages.length||messages.some(x=>!x.trim())} onClick={()=>flash(updateTraining({welcome:messages})?'歡迎訊息已儲存於本機':'儲存失敗')}>儲存</button></div>
-      {pickerOpen && <TypePicker title="選擇訊息類型" onClose={()=>setPickerOpen(false)} onSelect={add}/>}
-      {previewOpen && <PreviewSheet title="預覽" onClose={()=>setPreviewOpen(false)} items={messages.map(welcomeText)}/>}
-      <Toast text={toast}/>
+      <div className="official-bottom-save"><button type="button" disabled={!valid} onClick={save}>儲存</button></div>
+      {previewOpen && <AutoReplyMessagesPreview messages={messages} onClose={()=>setPreviewOpen(false)} />}
     </div>
   );
 }
@@ -396,12 +376,4 @@ function NotificationsPage({ onBack }: { onBack: () => void }) {
   const [chat,setChat]=useState(true);
   const [system,setSystem]=useState(true);
   return <div className="oa-mobile-screen official-feature-screen"><Header title="提醒" onBack={onBack}/><div className="official-feature-body"><section className="official-form-section"><label className="official-switch-row"><span>允許 LINE 官方帳號應用程式通知</span><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/></label><label className="official-switch-row"><span>聊天通知</span><input type="checkbox" checked={chat} onChange={e=>setChat(e.target.checked)}/></label><label className="official-switch-row"><span>系統通知</span><input type="checkbox" checked={system} onChange={e=>setSystem(e.target.checked)}/></label></section><section className="official-list-button"><Bell/><span>通知音</span><ChevronRight/></section><section className="official-list-button"><UserPlus/><span>接收提醒的帳號</span><ChevronRight/></section></div></div>;
-}
-
-function TypePicker({ title, onClose, onSelect }: { title:string; onClose:()=>void; onSelect:(type:string)=>void }) {
-  return <div className="broadcast-type-backdrop"><div className="broadcast-type-sheet"><div className="broadcast-type-sheet-head"><strong>{title}</strong><button onClick={onClose}><X size={27}/></button></div><div className="broadcast-type-grid">{messageTypes.map((type,index)=><button key={type} style={{gridColumn:index%2+1,gridRow:Math.floor(index/2)+1}} onClick={()=>onSelect(type)}><span className="broadcast-type-icon">{type==='照片'?<ImageIcon/>:type==='優惠券'?<Ticket/>:type==='影片'||type==='進階影片訊息'?<PlaySquare/>:type==='語音訊息'?<Mic/>:type==='貼圖'?<Smile/>:<MessageCircle/>}</span><strong>{type}</strong></button>)}</div></div></div>;
-}
-
-function PreviewSheet({ title, onClose, items }: { title:string; onClose:()=>void; items:string[] }) {
-  return <div className="broadcast-preview-backdrop"><div className="broadcast-preview-sheet"><div className="broadcast-type-sheet-head"><strong>{title}</strong><button onClick={onClose}><X size={27}/></button></div><div className="broadcast-preview-body">{items.map((x,i)=><div className="broadcast-preview-chip" key={i}>{x||'未輸入文字'}</div>)}</div></div></div>;
 }

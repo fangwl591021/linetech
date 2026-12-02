@@ -1,8 +1,8 @@
 import {useState,useEffect} from 'react';
 import {CouponPreview} from '../components/CouponPreview';
 import type {FriendTool} from './FriendGrowthPage';
+import {FriendWelcomePreview} from './FriendWelcomePreview';
 import {useAssets,getCouponStatus,readImage} from './trainingAssets';
-import {useTraining,welcomeText} from './trainingState';
 
 const KEY='linetech.friend.share.v1';
 const DEMO_URL='https://example.invalid/linetech/friend';
@@ -13,7 +13,7 @@ export function readShareSettings():ShareSettings{try{return {...defaults,...JSO
 export function saveShareSettings(patch:Partial<ShareSettings>):boolean{try{localStorage.setItem(KEY,JSON.stringify({...readShareSettings(),...patch}));return true;}catch{return false;}}
 const escapeHtml=(text:string)=>text.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]||ch));
 export function FriendExtraPractice({tool,onSelect,onCoupon}:{tool:FriendTool;onSelect:(tool:FriendTool|null)=>void;onCoupon:()=>void}){
- const assets=useAssets(),training=useTraining();
+ const assets=useAssets();
  const [data,setData]=useState(readShareSettings);
  const [feedback,setFeedback]=useState('');
  const [busy,setBusy]=useState(false);
@@ -50,13 +50,13 @@ export function FriendExtraPractice({tool,onSelect,onCoupon}:{tool:FriendTool;on
  <button className="friend-outline-button" onClick={()=>void copy(demoUrl)}>複製教學網址</button>
  {tool==='button'&&<><div className="friend-social-preview"><button className="friend-green-button" onClick={()=>setFollowed(true)}>加入好友</button></div><label className="friend-practice-label">按鍵 HTML<textarea readOnly rows={5} value={buttonHtml}/></label><button className="friend-outline-button" onClick={()=>void copy(buttonHtml)}>複製 HTML</button></>}
  {tool==='url'&&<button className="friend-green-button" onClick={()=>setFollowed(true)}>模擬加入好友</button>}
- {followed&&<div className="friend-welcome-preview">{training.welcomeEnabled?training.welcome.map((m,i)=><p key={i}>{welcomeText(m)}</p>):<p>歡迎訊息目前停用</p>}</div>}
+ {followed&&<FriendWelcomePreview assets={assets}/>}
  </>:tool==='ad'?<>
  <label className="friend-practice-label">廣告標題<input maxLength={50} value={data.adTitle} onChange={e=>update({adTitle:e.target.value})}/></label>
  <label className="friend-practice-label">廣告文案<textarea rows={3} value={data.adBody} onChange={e=>update({adBody:e.target.value})}/></label>
  <div className="friend-social-preview"><small>廣告練習預覽・不投放</small>{imgPreview}<strong>{data.adTitle}</strong><p>{data.adBody}</p><button className="friend-green-button" onClick={()=>setFollowed(true)}>加入好友</button></div>
  <button className="friend-outline-button" onClick={()=>onSelect('image')}>選擇廣告練習圖片</button>
- {followed&&<div className="friend-welcome-preview">{training.welcomeEnabled?training.welcome.map((m,i)=><p key={i}>{welcomeText(m)}</p>):<p>歡迎訊息目前停用</p>}</div>}
+ {followed&&<FriendWelcomePreview assets={assets}/>}
  </>:tool==='referral'?<>
  <label className="friend-practice-label">選擇好友介紹優惠券
    <select aria-label="選擇好友介紹優惠券" value={referral?.id??''} onChange={e=>update({referralId:e.target.value})}>

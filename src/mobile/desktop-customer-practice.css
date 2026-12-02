@@ -24,6 +24,13 @@
   padding: 5px 10px;
 }
 
+.customer-practice--desktop .customer-practice-tools .customer-practice-join {
+  border-color: #187d48;
+  background: #187d48;
+  color: #fff;
+  font-weight: 700;
+}
+
 .customer-practice--desktop .customer-phone {
   width: 100%;
   max-width: none;

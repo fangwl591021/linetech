@@ -24,7 +24,13 @@ export interface ReplyRule {
   scheduleKind?: ReplyScheduleKind;
   timezone?: string;
 }
-export interface TrainingConfig { welcome:string[]; welcomeEnabled:boolean; autoEnabled:boolean; rules:ReplyRule[] }
+export interface TrainingConfig {
+  welcome: string[];
+  welcomeMessages?: TypedReplyMessage[];
+  welcomeEnabled: boolean;
+  autoEnabled: boolean;
+  rules: ReplyRule[];
+}
 const KEY='linetech.training.reply.v1';
 const EVENT='linetech-training-reply';
 // Taiwan App reference: the initial Default rule is stopped. Its actual content was not shown.
@@ -44,6 +50,12 @@ export function useTraining() {
   const [config,setConfig]=useState(readTraining);
   useEffect(()=>{const reload=()=>setConfig(readTraining());window.addEventListener(EVENT,reload);window.addEventListener('storage',reload);return()=>{window.removeEventListener(EVENT,reload);window.removeEventListener('storage',reload);};},[]);
   return config;
+}
+
+export function readWelcomeMessages(config: TrainingConfig): TypedReplyMessage[] {
+  return config.welcomeMessages ?? config.welcome.map((value, index) => ({
+    id: `welcome-text-${index}`, type: '文字', value,
+  }));
 }
 // Normalize only ASCII case and full-/half-width characters; preserve exact message matching.
 export function normalizeKeyword(value:string):string {

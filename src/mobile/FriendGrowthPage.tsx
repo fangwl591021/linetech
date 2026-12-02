@@ -4,9 +4,9 @@ import QRCode from 'qrcode';
 import {friendCardArt} from './friendCardArt';
 import {extraFriendArt} from './friendExtraArt';
 import {FriendExtraPractice,readShareSettings,saveShareSettings} from './FriendExtraPractice';
+import {FriendWelcomePreview} from './FriendWelcomePreview';
 import {AssetEditors} from './AssetEditors';
 import {useAssets,usableCoupons} from './trainingAssets';
-import {useTraining,welcomeText} from './trainingState';
 
 export type FriendTool='guide'|'poster'|'stamp'|'friend'|'coupon'|'ad'|'url'|'button'|'referral'|'template'|'line'|'instagram'|'facebook'|'x'|'email'|'image';
 const artwork={...friendCardArt,...extraFriendArt};
@@ -49,7 +49,7 @@ export function FriendGrowthPage({tool,onSelect,onBack}:{tool:FriendTool|null;on
 }
 
 export function FriendGrowthPractice({tool,onSelect,onCoupon}:{tool:FriendTool|null;onSelect:(tool:FriendTool|null)=>void;onCoupon:()=>void}){
- const training=useTraining(),assets=useAssets();
+ const assets=useAssets();
  const [headline,setHeadline]=useState(()=>readShareSettings().headline);
  const [couponId,setCouponId]=useState(()=>readShareSettings().couponId);
  const [qr,setQr]=useState('');
@@ -72,7 +72,7 @@ export function FriendGrowthPractice({tool,onSelect,onCoupon}:{tool:FriendTool|n
  {qr&&<><div className={'friend-qr-preview '+(tool==='poster'?'poster':'')}>{tool==='poster'&&<strong>{headline}</strong>}<span>康立全球智能系統</span><img src={qr} alt="教學行動條碼"/><small>教學範例・非真實 LINE 加好友網址</small></div><label className="friend-practice-label">教學網址<input readOnly value={demoUrl}/></label><div className="friend-practice-buttons"><button onClick={copy}><Copy size={15}/> 複製教學網址</button><button onClick={tool==='poster'?posterDownload:download}>{tool==='poster'?'儲存教學海報':'儲存教學行動條碼'}</button></div>{copyResult&&<p role="status">{copyResult}</p>}</>}
  {error&&<p role="alert">{error}</p>}
  </>}
- {tool&&tool!=='guide'&&(tool==='stamp'?assets.reward?.published:eligible&&qr)&&<div className="friend-follow-preview"><div className="friend-preview-account"><span>K</span><strong>康立全球智能系統</strong></div><button className="friend-green-button" disabled={followed} onClick={()=>setFollowed(true)}><UserPlus size={18}/>{followed?'已模擬加入好友':'模擬加入好友'}</button>{followed&&<div className="friend-welcome-preview">{training.welcomeEnabled?training.welcome.map((m,i)=><p key={i}>{welcomeText(m)}</p>):<p>歡迎訊息目前停用</p>}{tool==='coupon'&&coupon&&<p>已顯示優惠券：{coupon.name}</p>}</div>}<small>僅在瀏覽器模擬，不會增加真實好友人數。</small></div>}
+ {tool&&tool!=='guide'&&(tool==='stamp'?assets.reward?.published:eligible&&qr)&&<div className="friend-follow-preview"><div className="friend-preview-account"><span>K</span><strong>康立全球智能系統</strong></div><button className="friend-green-button" disabled={followed} onClick={()=>setFollowed(true)}><UserPlus size={18}/>{followed?'已模擬加入好友':'模擬加入好友'}</button>{followed&&<FriendWelcomePreview assets={assets}>{tool==='coupon'&&coupon&&<p>已顯示優惠券：{coupon.name}</p>}</FriendWelcomePreview>}<small>僅在瀏覽器模擬，不會增加真實好友人數。</small></div>}
  <div className="mobile-teaching-note"><strong>畫面來源與範圍</strong><span>RC7.1：八張宣傳圖卡、五個分享入口、分享圖片設定已納入。左側手機可向下捲動至「設定」。子頁仍待實機核對，右側為本機教學模擬。</span><a href={manual} target="_blank" rel="noreferrer">台灣官方手冊</a><a href="https://www.lycbiz.com/jp/manual/OfficialAccountManager/gain-friends/" target="_blank" rel="noreferrer">日本官方 App 流程參考</a></div>
  </div>;
 }

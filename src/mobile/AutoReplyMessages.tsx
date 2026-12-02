@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import {
-  ChevronDown, ChevronUp, Film, GalleryHorizontalEnd, Image as ImageIcon, MessageSquarePlus,
+  ChevronDown, ChevronUp, ClipboardList, Film, GalleryHorizontalEnd, Image as ImageIcon, MessageSquarePlus,
   Mic, PlaySquare, Plus, Smile, Ticket, Type, X,
 } from 'lucide-react';
 import {
-  describeReplyMessage, newReplyMessage, replyMessageLimit, replyMessageTypes,
+  describeReplyMessage, newReplyMessage, replyMessageLimit, replyMessageTypes, welcomeMessageTypes,
   type ReplyMessageType, type TypedReplyMessage,
 } from './replyMessageTypes';
 import { readImage, useAssets, usableCoupons, type AssetData } from './trainingAssets';
@@ -15,6 +15,7 @@ interface AutoReplyMessagesProps {
   messages: TypedReplyMessage[];
   onChange: Dispatch<SetStateAction<TypedReplyMessage[]>>;
   view?: 'mobile' | 'desktop';
+  purpose?: 'auto-reply' | 'welcome';
 }
 
 interface MessageDialogProps {
@@ -75,6 +76,7 @@ const messageIcons = {
   進階影片訊息: Film,
   貼圖: Smile,
   語音訊息: Mic,
+  問卷調查: ClipboardList,
 };
 
 const samplePages = [
@@ -83,6 +85,12 @@ const samplePages = [
   { title: '如何預約', description: '在聊天室輸入「預約」，查看預約資訊。' },
 ];
 const trainingStickers = ['😊', '👍', '❤️', '🎉', '🙏', '☕'];
+const welcomeSurvey = {
+  id: 'welcome-preferences',
+  title: '好友偏好調查',
+  question: '你想優先收到哪類消息？',
+  choices: ['優惠活動', '新品消息', '門市與營業資訊'],
+};
 const localMediaLimit = 2 * 1024 * 1024;
 const mediaOptions = {
   照片: { accept: 'image/jpeg,image/png', mimePrefix: 'image/' },
@@ -109,6 +117,33 @@ async function readMessageMedia(file: File, type: MediaType): Promise<string> {
   });
 }
 
+function PracticeSurvey({ preview }: { preview: boolean }) {
+  const groupName = useId();
+  const [choice, setChoice] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  return <section className="practice-survey">
+    <strong>{welcomeSurvey.title}</strong>
+    {preview ? <>
+      <p>{welcomeSurvey.question}</p>
+      <ul>{welcomeSurvey.choices.map(option => <li key={option}>{option}</li>)}</ul>
+    </> : submitted ? <p role="status">已送出答案</p> :
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (choice) setSubmitted(true);
+      }}>
+        <fieldset>
+          <legend>{welcomeSurvey.question}</legend>
+          {welcomeSurvey.choices.map(option => <label key={option}>
+            <input type="radio" name={groupName} value={option} checked={choice === option}
+              onChange={() => setChoice(option)} />{option}
+          </label>)}
+        </fieldset>
+        <button type="submit" disabled={!choice}>送出答案</button>
+      </form>}
+  </section>;
+}
+
 export function ReplyMessageContent({ message, assets, onOpenCoupon, preview = false }: {
   message: TypedReplyMessage;
   assets?: AssetData;
@@ -126,6 +161,9 @@ export function ReplyMessageContent({ message, assets, onOpenCoupon, preview = f
     case '進階影片訊息': return <video className="auto-reply-media" src={message.value} aria-label={message.type} controls preload="metadata" />;
     case '語音訊息': return <audio className="auto-reply-media" src={message.value} aria-label="語音訊息" controls preload="metadata" />;
     case '貼圖': return <span className="auto-reply-sticker" aria-label="教學貼圖">{message.value}</span>;
+    case '問卷調查': return message.value === welcomeSurvey.id
+      ? <PracticeSurvey preview={preview} />
+      : <span>{describeReplyMessage(message)}</span>;
     case '多頁訊息': return <div className="auto-reply-pages" aria-label="多頁訊息">
       {samplePages.map(page => <section key={page.title}><strong>{page.title}</strong><p>{page.description}</p></section>)}
     </div>;
@@ -146,7 +184,7 @@ export function ReplyMessageContent({ message, assets, onOpenCoupon, preview = f
   }
 }
 
-export function AutoReplyMessages({ messages, onChange, view = 'mobile' }: AutoReplyMessagesProps) {
+export function AutoReplyMessages({ messages, onChange, view = 'mobile', purpose = 'auto-reply' }: AutoReplyMessagesProps) {
   const assets = useAssets();
   const coupons = usableCoupons(assets);
   const [pickerIndex, setPickerIndex] = useState<number | null>(null);
@@ -154,6 +192,7 @@ export function AutoReplyMessages({ messages, onChange, view = 'mobile' }: AutoR
   const [error, setError] = useState('');
   const slots = useRef<HTMLOListElement>(null);
   const selectedSlot = useRef<number | null>(null);
+  const messageTypes = purpose === 'welcome' ? welcomeMessageTypes : replyMessageTypes;
 
   useEffect(() => {
     if (pickerIndex !== null || selectedSlot.current === null) return;
@@ -253,6 +292,20 @@ export function AutoReplyMessages({ messages, onChange, view = 'mobile' }: AutoR
         {message.value && <ReplyMessageContent message={message} assets={assets} />}
       </div>;
     }
+    if (message.type === '問卷調查') {
+      return <div className="auto-reply-format-editor">
+        <label>選擇問卷調查
+          <select aria-label="選擇問卷調查" value={message.value} onChange={event => {
+            const value = event.currentTarget.value;
+            update(message.id, value, value ? welcomeSurvey.title : undefined);
+          }}>
+            <option value="">請選擇</option>
+            <option value={welcomeSurvey.id}>{welcomeSurvey.title}（教學範例）</option>
+          </select>
+        </label>
+        {message.value && <ReplyMessageContent message={message} preview />}
+      </div>;
+    }
     const options = message.type === '優惠券' ? coupons : assets.richMessages;
     return <div className="auto-reply-format-editor">
       <label>選擇{message.type}
@@ -280,7 +333,7 @@ export function AutoReplyMessages({ messages, onChange, view = 'mobile' }: AutoR
           const available = !item && index === messages.length && index < replyMessageLimit && canAdd;
           return <li className="auto-reply-message-row" key={item?.id ?? `empty-${index}`}>
             <span className="broadcast-slot-avatar" aria-hidden="true">K</span>
-            {item ? <div className="auto-message-card">
+            {item ? <div className={`auto-message-card${purpose === 'welcome' ? ' welcome-message-card' : ''}`}>
               <div className="auto-message-heading">{item.type}<div>
                 <button type="button" aria-label="變更訊息類型" disabled={Boolean(uploading)} onClick={() => openPicker(index)}>變更</button>
                 <button type="button" aria-label="向上移動" disabled={index === 0} onClick={() => moveMessage(index, index - 1)}><ChevronUp size={16} /></button>
@@ -302,7 +355,7 @@ export function AutoReplyMessages({ messages, onChange, view = 'mobile' }: AutoR
 
     {pickerIndex !== null && <MessageDialog view={view} kind="type" title="選擇訊息類型" closeLabel="關閉" onClose={() => setPickerIndex(null)}>
       <div className="broadcast-type-grid">
-        {replyMessageTypes.map((type, index) => {
+        {messageTypes.map((type, index) => {
           const Icon = messageIcons[type];
           const position = view === 'mobile' ? { gridColumn: index % 2 + 1, gridRow: Math.floor(index / 2) + 1 } : undefined;
           return <button type="button" key={type} style={position} onClick={() => selectType(type)}>

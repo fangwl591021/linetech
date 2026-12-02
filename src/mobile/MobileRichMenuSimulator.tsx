@@ -37,7 +37,7 @@ import { MobileMenuStep, CustomerPractice, emptyMenu } from './MobileMenuPractic
 import type { MobileMenuConfig } from './MobileMenuPractice';
 import { MobileMenuList, MenuStatusBar, readMenuRecords, writeMenuRecords, menuState, type MenuRecord } from './MobileMenuList';
 import { useAssets, usableCoupons } from './trainingAssets';
-import { useTraining } from './trainingState';
+import { readWelcomeMessages, useTraining } from './trainingState';
 
 type MobilePage = 'home' | 'menu-list' | 'step1' | 'step2' | 'step3' | 'broadcast' | 'feature';
 type SizeTab = 'compact' | 'large';
@@ -529,7 +529,7 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
           {isCouponLesson ? <><h2>優惠券｜操作與測試</h2>
             <p>先建立優惠券，再到圖文選單或群發訊息選用。列表中的「預覽」可練習顧客領券及核銷。</p>
             <a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-coupon/" target="_blank" rel="noreferrer">LINE 官方優惠券手冊</a>
-          </> :page==='feature'&&activeFeature==='addfriend'?<FriendGrowthPractice tool={friendTool} onSelect={setFriendTool} onCoupon={()=>openFeature('coupon')}/>:page==='feature'&&activeFeature==='autoreply'?<><h2>自動回應訊息｜操作與測試</h2><p>建立回應後，可指定生效日期或每日時段，並依序加入最多五則訊息。啟用後可在顧客聊天室測試。</p><div className="mobile-teaching-note"><strong>目前回應設定</strong><span>全域自動回應：{training.autoEnabled?'開啟':'關閉'}・已啟用規則：{training.rules.filter(r=>r.enabled).length} 筆</span>{training.rules.filter(r=>r.enabled).map(r=><span key={r.id}>{r.title||r.keyword||'自動回應'}：{(r.keywords??(r.keyword?[r.keyword]:[])).join('、')||'未登錄關鍵字'}</span>)}</div><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer">LINE 官方操作手冊</a><details className="auto-reference"><summary>畫面依據與驗證範圍</summary><p>列表、建立、指定日期或時間與訊息類型選單依台灣 iOS 實機畫面調整。訊息內容可在本機預覽與練習。</p><a href="https://www.lycbiz.com/jp/manual/OfficialAccountManager/Auto-response-messages/" target="_blank" rel="noreferrer">日本官方手冊</a><a href="https://tw.linebiz.com/skill/courses/oafeature/line-oa-auto-reply/" target="_blank" rel="noreferrer">台灣官方課程</a></details></>:page==='feature'&&activeFeature==='welcome'?<><h2>加入好友的歡迎訊息｜測試</h2><p>儲存歡迎訊息後，點「模擬加入好友」確認顧客端收到的內容。</p></>:page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?<><h2>手機版圖文選單｜操作與測試</h2><p>管理列表及內容設定（1/3）依 2026.11.25 台灣 iOS 實機截圖重製；後續設定頁仍為教學模擬。</p>
+          </> :page==='feature'&&activeFeature==='addfriend'?<FriendGrowthPractice tool={friendTool} onSelect={setFriendTool} onCoupon={()=>openFeature('coupon')}/>:page==='feature'&&activeFeature==='autoreply'?<><h2>自動回應訊息｜操作與測試</h2><p>建立回應後，可指定生效日期或每日時段，並依序加入最多五則訊息。啟用後可在顧客聊天室測試。</p><div className="mobile-teaching-note"><strong>目前回應設定</strong><span>全域自動回應：{training.autoEnabled?'開啟':'關閉'}・已啟用規則：{training.rules.filter(r=>r.enabled).length} 筆</span>{training.rules.filter(r=>r.enabled).map(r=><span key={r.id}>{r.title||r.keyword||'自動回應'}：{(r.keywords??(r.keyword?[r.keyword]:[])).join('、')||'未登錄關鍵字'}</span>)}</div><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer">LINE 官方操作手冊</a><details className="auto-reference"><summary>畫面依據與驗證範圍</summary><p>列表、建立、指定日期或時間與訊息類型選單依台灣 iOS 實機畫面調整。訊息內容可在本機預覽與練習。</p><a href="https://www.lycbiz.com/jp/manual/OfficialAccountManager/Auto-response-messages/" target="_blank" rel="noreferrer">日本官方手冊</a><a href="https://tw.linebiz.com/skill/courses/oafeature/line-oa-auto-reply/" target="_blank" rel="noreferrer">台灣官方課程</a></details></>:page==='feature'&&activeFeature==='welcome'?<><h2>加入好友的歡迎訊息｜測試</h2><p>儲存並啟用後，可在顧客聊天室模擬首次加入或解除封鎖。</p></>:page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?<><h2>手機版圖文選單｜操作與測試</h2><p>管理列表及內容設定（1/3）依 2026.11.25 台灣 iOS 實機截圖重製；後續設定頁仍為教學模擬。</p>
             <ol className="menu-training-steps">
               <li className="done"><b>1</b><div><strong>主頁</strong><span>點選「圖文選單」</span></div></li>
               <li className={page==='menu-list'?'active':'done'}><b>2</b><div><strong>圖文選單管理</strong><span>目前顯示的選單、已預約、待設定；點「建立」</span></div></li>
@@ -554,7 +554,7 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
           {page==='home'&&<><div className="mobile-teaching-note"><strong>跨功能練習</strong><span>先在歡迎訊息或自動回應儲存內容，再模擬加入好友或輸入關鍵字。圖文選單的文字動作也會觸發相同回應規則。</span></div>
           <div className="mobile-teaching-note"><strong>實作練習・素材與回應設定</strong><span>完成條件以已儲存的本機資料判斷，不以點過按鈕計算；此區非 LINE 官方功能。</span>
             <div className="training-checkpoints">
-              <button onClick={()=>openFeature('welcome')}>{training.welcomeEnabled&&training.welcome.some(x=>x.trim())?'✓':'○'} 歡迎訊息已設定</button>
+              <button onClick={()=>openFeature('welcome')}>{training.welcomeEnabled&&readWelcomeMessages(training).some(message=>message.value.trim())?'✓':'○'} 歡迎訊息已設定</button>
               <button onClick={()=>openFeature('autoreply')}>{training.autoEnabled&&training.rules.some(r=>r.enabled&&r.mode==='關鍵字'&&r.keyword.trim()&&r.reply.trim())?'✓':'○'} 建立關鍵字自動回應</button>
               <button onClick={()=>openFeature('coupon')}>{usableCoupons(assets).length?'✓':'○'} 建立可選用優惠券</button>
               <button onClick={()=>openFeature('richmessage')}>{assets.richMessages.length?'✓':'○'} 建立圖文訊息</button>
