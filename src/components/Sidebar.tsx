@@ -21,8 +21,8 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
     <aside className="sidebar">
       <NavItem icon={<Megaphone size={19}/>} label="群發訊息" />
       <NavItem icon={<BarChart3 size={19}/>} label="漸進式訊息" />
-      <NavItem icon={<MessageCircleReply size={19}/>} label="自動回應" badge="AI β" active={active === 'autoreply'} expanded />
-      <button type="button" className={`subnav desktop-subnav${active === 'autoreply' ? ' active' : ''}`}
+      <NavItem icon={<MessageCircleReply size={19}/>} label="自動回應" badge="AI β" hasContent />
+      <button type="button" className="subnav desktop-subnav"
         aria-current={active === 'autoreply' ? 'page' : undefined} onClick={() => onNavigate('autoreply')}>自動回應訊息</button>
       <div className="sidebar-ai-hint">
         <Bot size={14}/><span>AI 聊天機器人（β）</span>
@@ -30,16 +30,16 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
 
       <div className="sidebar-divider" />
       <NavItem icon={<PackageOpen size={19}/>} label="訊息項目" />
-      <NavItem icon={<Users size={19}/>} label="推廣相關" active={active === 'coupon'} expanded />
-      <button type="button" className={`subnav desktop-subnav${active === 'coupon' ? ' active' : ''}`}
+      <NavItem icon={<Users size={19}/>} label="推廣相關" hasContent />
+      <button type="button" className="subnav desktop-subnav"
         aria-current={active === 'coupon' ? 'page' : undefined} onClick={() => onNavigate('coupon')}>優惠券</button>
 
       <div className="sidebar-divider" />
       <div className="nav-group open">
-        <NavItem icon={<MessagesSquare size={19}/>} label="聊天室相關" active={active === 'rich-menu' || active === 'welcome'} expanded />
-        <button type="button" className={`subnav desktop-subnav${active === 'welcome' ? ' active' : ''}`}
+        <NavItem icon={<MessagesSquare size={19}/>} label="聊天室相關" hasContent />
+        <button type="button" className="subnav desktop-subnav"
           aria-current={active === 'welcome' ? 'page' : undefined} onClick={() => onNavigate('welcome')}>加入好友的歡迎訊息</button>
-        <button type="button" className={`subnav desktop-subnav${active === 'rich-menu' ? ' active' : ''}`}
+        <button type="button" className="subnav desktop-subnav"
           aria-current={active === 'rich-menu' ? 'page' : undefined} onClick={() => onNavigate('rich-menu')}>圖文選單</button>
       </div>
 
@@ -55,15 +55,14 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
   );
 }
 
-function NavItem({ icon, label, badge, active, expanded }: {
+function NavItem({ icon, label, badge, hasContent }: {
   icon: ReactNode;
   label: string;
   badge?: string;
-  active?: boolean;
-  expanded?: boolean;
+  hasContent?: boolean;
 }) {
-  return <div className={`nav-row${active ? ' green' : ''}`}>
+  return <div className={`nav-row${hasContent ? ' has-content' : ''}`}>
     {icon}<span>{label}</span>{badge && <b className="nav-new-badge">{badge}</b>}
-    <span className="arrow" aria-hidden="true">{expanded ? '⌄' : '›'}</span>
+    <span className="arrow" aria-hidden="true">{hasContent ? '⌄' : '›'}</span>
   </div>;
 }

@@ -34,12 +34,12 @@ button { cursor: pointer; }
 .sidebar { width: 300px; flex: 0 0 300px; background:#f7f8f9; border-right:1px solid #ddd; padding:18px 12px 40px; }
 .nav-row { display:flex; align-items:center; min-height:46px; gap:13px; padding:0 9px; color:#333; font-size:16px; }
 .nav-row .arrow { margin-left:auto; font-size:18px; }
-.nav-row.green { color:var(--line-green-dark); font-weight:600; }
 .sidebar-divider { height:1px;background:#ddd;margin:2px 0; }
 .subnav { padding:11px 0 11px 43px; font-size:15px; color:#333; }
-.subnav.active { color:var(--line-green-dark); font-weight:700; }
 .desktop-subnav { display:block; width:100%; border:0; background:transparent; text-align:left; }
+.sidebar .nav-row.has-content, .sidebar .desktop-subnav:enabled { color:#087b39; font-weight:700; }
 .desktop-subnav:hover { background:#eef5f0; }
+.desktop-subnav[aria-current="page"] { background:#e5f2e9; box-shadow:inset 3px 0 #087b39; }
 .desktop-subnav:focus-visible { outline:2px solid #177343; outline-offset:-2px; }
 .desktop-coupon-preview {
   position:absolute; inset:30px 0 0; z-index:9; padding:14px;
