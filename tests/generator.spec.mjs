@@ -52,6 +52,11 @@ async function expectImageDimensions(image, width, height) {
 test('desktop applies edited image, custom coordinates and both actions, then restores its editable design', async ({ page }) => {
   await desktopEditor(page);
   const frame = await openGenerator(page);
+  const coversSwitcher = await page.locator('.teaching-mode-switcher').evaluate(element => {
+    const box = element.getBoundingClientRect();
+    return Boolean(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('.menu-generator-overlay'));
+  });
+  expect(coversSwitcher).toBe(true);
   await frame.locator('#projectName').fill('整合測試選單');
   await frame.locator('#itemLabel').fill('預約測試');
   await frame.locator('#actionValue').fill('我要預約整合測試');
