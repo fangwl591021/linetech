@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_top">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><base target="_top">
 <title>Menu Atelier｜原創圖文選單生成器</title>
 <style>
 :root{--bg:#f8f7f3;--paper:#fff;--ink:#252c29;--muted:#6f7771;--line:#e4e7df;--green:#325f4a;--lime:#e9efca;--accent:#d77a58;--shadow:0 16px 40px #233c2f09}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:wait;opacity:.55}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ae713b;outline-offset:3px}button{color:inherit}.hidden,[hidden]{display:none!important}.topbar{height:82px;padding:0 4vw;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line);position:relative;z-index:3}.logo{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.7px;font-size:23px}.logo b{display:grid;place-items:center;width:37px;height:37px;border-radius:13px;background:var(--green);color:#fff;font-size:23px;transform:rotate(-6deg)}.logo small{font-weight:500;font-size:12px;letter-spacing:1px;color:var(--muted);display:block;line-height:1}.toplinks{display:flex;align-items:center;gap:20px}.quiet{background:none;border:0;color:var(--muted);padding:8px}.btn{border:1px solid var(--line);background:#fff;padding:10px 18px;border-radius:10px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn:hover{border-color:#8f9f91;background:#f5f8f1}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#234836;color:#fff}.accent{background:var(--lime);border-color:var(--lime)}.badge{display:inline-block;background:#edf2e8;color:#41624b;padding:4px 10px;border-radius:6px;font-size:12px;letter-spacing:.5px}.gallery-wrap{max-width:1430px;margin:auto;padding:46px 4vw 60px}.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:38px;align-items:center;margin-bottom:38px}.eyebrow{font-size:12px;letter-spacing:3px;color:var(--green);font-weight:700}.hero h1{font-size:clamp(30px,3.2vw,48px);font-weight:750;letter-spacing:-1.6px;line-height:1.35;margin:12px 0 16px}.hero h1 em{font-style:normal;color:var(--green);position:relative}.hero p{color:var(--muted);max-width:530px;margin:0 0 22px;font-size:15px}.hero-tags{display:flex;flex-wrap:wrap;gap:9px}.hero-tags span{font-size:12px;color:#526358;padding-right:14px}.hero-art{background:#ebeede;border-radius:28px;min-height:260px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:24px;isolation:isolate}.hero-art:before{content:"";position:absolute;width:230px;height:230px;border-radius:50%;background:#dce4c2;right:-60px;top:-75px;z-index:-1}.hero-art canvas{width:82%;max-width:410px;transform:rotate(-5deg);box-shadow:0 14px 25px #31452e25;border:7px solid white;border-radius:11px}.art-note{position:absolute;right:15px;bottom:20px;background:#fff;border-radius:10px;padding:9px 13px;box-shadow:var(--shadow);font-size:12px;transform:rotate(4deg)}.section-head{display:flex;justify-content:space-between;gap:18px;align-items:end;margin:24px 0 17px}.section-head h2{font-size:22px;margin:0;letter-spacing:-.5px}.section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}.searchbox{display:flex;gap:10px}input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:10px 11px;background:#fff;color:var(--ink);max-width:100%}input[type=search]{width:245px}input[type=color]{width:100%;height:40px;padding:3px;cursor:pointer}input[type=range]{padding:0;width:100%}.filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:23px}.chip{border:1px solid transparent;background:transparent;border-radius:30px;padding:8px 17px;font-size:13px}.chip.active{background:var(--green);color:white}.chip:not(.active):hover{background:#e9eee3}.count{margin-left:auto;font-size:12px;color:var(--muted)}.template-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 23px}.template-card{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:.2s;cursor:pointer;text-align:left;padding:0;display:block;width:100%}.template-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:#99ab97}.thumb-wrap{background:#edece5;height:228px;display:flex;align-items:center;justify-content:center;padding:19px;position:relative}.thumb-wrap canvas{max-width:100%;max-height:190px;width:auto;height:auto;box-shadow:0 4px 15px #253d2910}.thumb-wrap .badge{position:absolute;left:13px;top:12px;background:#ffffffed;font-size:10px}.card-info{padding:16px 18px}.card-title{display:flex;align-items:center;justify-content:space-between;gap:10px}.card-title h3{font-size:16px;margin:0;font-weight:700}.card-title span{font-size:17px;color:var(--green)}.card-info p{font-size:12px;color:var(--muted);margin:5px 0 11px}.card-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}.swatches{display:flex;gap:4px}.swatches i{width:13px;height:13px;border-radius:50%;border:1px solid #00000012}.empty{text-align:center;padding:60px;color:var(--muted)}.original-note{display:flex;gap:13px;align-items:start;background:#edf0e7;border-radius:14px;padding:18px 22px;margin-top:40px;font-size:12px;color:#53604e}.original-note strong{display:block;color:#3e503d;font-size:13px}.footer{display:flex;justify-content:space-between;margin-top:26px;color:#7b827a;font-size:11px}.studio-top{padding:15px 3vw;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}.studio-top .title-input{font-weight:700;width:255px;border-color:transparent;padding:7px}.studio-top .spacer{flex:1}.save-status{font-size:11px;color:var(--muted)}.studio{display:grid;grid-template-columns:310px minmax(300px,1fr) 295px;min-height:calc(100vh - 155px)}.panel{background:#fff;padding:22px 20px;border-right:1px solid var(--line);max-height:calc(100vh - 155px);overflow:auto}.panel.right{border-left:1px solid var(--line);border-right:0}.panel h2{font-size:16px;margin:0 0 16px}.panel h3{font-size:13px;margin:24px 0 10px;border-top:1px solid var(--line);padding-top:18px}.field{display:block;margin:0 0 12px;font-size:12px;color:#59645a}.field input:not([type=checkbox]),.field select,.field textarea{display:block;width:100%;margin-top:5px;font-size:13px}.field textarea{resize:vertical;min-height:72px}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}.color-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.color-grid label{font-size:11px;color:var(--muted)}.small{font-size:11px;color:var(--muted);line-height:1.7}.layout-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.layout-btn{border:1px solid var(--line);background:white;border-radius:8px;padding:9px 3px;font-size:11px}.layout-mini{width:38px;aspect-ratio:1.5;position:relative;margin:0 auto 5px;background:#f6f8f4}.layout-mini span{position:absolute;border:1px solid #91a08a}.layout-btn.selected{background:#edf2e7;border-color:var(--green);color:var(--green);font-weight:700}.upload-label{display:block;border:1px dashed #aebaa8;background:#f7f9f4;border-radius:9px;padding:12px;text-align:center;cursor:pointer;color:#526850;font-size:12px}.upload-label input{display:none}.workspace{padding:28px;min-width:0;background-color:#f0f1eb;background-image:radial-gradient(#d6dbd1 .7px,transparent .7px);background-size:13px 13px}.preview-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:25px;font-size:12px;color:var(--muted)}.segmented{padding:4px;background:#e2e7dc;border-radius:9px;display:flex}.segmented button{border:0;background:none;border-radius:6px;padding:6px 11px;font-size:11px}.segmented button.active{background:#fff;box-shadow:0 2px 5px #00000008;color:var(--green)}.canvas-shell{position:relative;margin:40px auto 0;max-width:900px;box-shadow:0 13px 35px #203e2c1a;border-radius:5px;overflow:hidden;background:#fff;touch-action:manipulation}.canvas-shell canvas{display:block;width:100%;height:auto}.hit-layer{position:absolute;inset:0}.hit{position:absolute;border:2px solid transparent;background:none;border-radius:8px;padding:0;touch-action:manipulation}.hit:hover{border:2px dashed #607c58;background:#fff2}.hit.selected{border:3px solid #528647;background:#ffffff08;box-shadow:0 0 0 2px #fff8}.show-areas .hit{border:2px dashed #466c49;background:#e6f29517}.hit b{display:none;position:absolute;top:3px;left:3px;background:var(--green);color:white;font-size:10px;padding:1px 5px;border-radius:4px}.show-areas .hit b,.hit.selected b{display:block}.preview-hint{text-align:center;font-size:12px;color:#6c7769;margin:18px auto;max-width:500px}.phone-wrap{max-width:360px;margin:auto;background:white;border:8px solid #343e35;border-radius:36px;padding:0 0 15px;overflow:hidden;box-shadow:0 20px 30px #203e2c20}.phone-head{background:#a9bdd4;text-align:center;padding:16px 10px;font-size:12px}.phone-chat{background:#abc0d8;height:180px;padding:20px 13px}.bubble{display:inline-block;background:white;border-radius:4px 14px 14px;padding:8px 12px;font-size:11px;max-width:85%}.phone-wrap .canvas-shell{margin:0;border-radius:0;box-shadow:none}.phone-bar{font-size:11px;text-align:center;margin-top:8px}.item-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}.item-tab{width:33px;height:33px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px}.item-tab.active{background:var(--green);color:white;border-color:var(--green)}.icon-select{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.icon-button{display:grid;place-items:center;border:1px solid var(--line);background:#fff;height:36px;border-radius:6px;color:#4e6654}.icon-button.active{background:#e9efca;border-color:#668259}.icon-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.action-note{background:#f6f4ea;padding:10px 12px;border-radius:8px;font-size:11px;color:#766b50;margin-top:15px}.preview-hint strong{color:var(--green)}.notice{padding:9px 13px;font-size:12px;border-radius:8px;margin-bottom:12px;background:#f6efd8;color:#816026}.modal-backdrop{position:fixed;inset:0;background:#1b2e2370;display:grid;place-items:center;z-index:20;padding:20px}.modal{width:540px;max-width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:28px;box-shadow:0 20px 60px #0003}.modal h2{font-size:22px;margin:0 0 10px}.modal p{color:var(--muted);font-size:13px}.modal .modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:24px}.export-option{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:10px;margin-top:9px}.export-option b{font-size:13px}.export-option span{display:block;font-size:11px;color:var(--muted)}.toast{position:fixed;left:50%;bottom:25px;transform:translateX(-50%);z-index:30;background:#263e2f;color:#fff;border-radius:11px;padding:12px 22px;font-size:13px;box-shadow:0 6px 25px #0002;max-width:90vw}.help-list{padding-left:20px;font-size:13px;color:#5f6a60}.help-list li{margin:10px 0}.mini-btn{font-size:11px;border:0;background:none;color:var(--green);padding:6px;text-decoration:underline}.gallery-wrap a,.modal a{color:var(--green)}@media(min-width:1600px){.template-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:1150px){.studio{grid-template-columns:260px 1fr}.panel.right{grid-column:1/-1;max-height:none;display:grid;grid-template-columns:1fr 1fr;gap:15px 30px}.panel.right>h2,.panel.right>.item-tabs,.panel.right>.action-note{grid-column:1/-1}.template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace{padding:20px}.panel{padding:18px}}@media(max-width:720px){.topbar{height:70px;padding:0 20px}.logo{font-size:20px}.toplinks .quiet{display:none}.hero{grid-template-columns:1fr;gap:25px}.gallery-wrap{padding:30px 20px}.hero-art{min-height:210px}.hero-art canvas{max-width:320px}.section-head{align-items:start;flex-direction:column}.searchbox{width:100%}.searchbox input{flex:1;min-width:0}.template-grid{gap:15px;grid-template-columns:1fr 1fr}.thumb-wrap{height:150px;padding:10px}.card-info{padding:12px}.card-info p{display:none}.card-title h3{font-size:13px}.card-foot{margin-top:8px}.thumb-wrap .badge{font-size:9px;left:6px;top:6px}.studio{display:flex;flex-direction:column}.workspace{order:-1;padding:18px;min-height:330px}.panel{max-height:none;border-right:0;border-top:1px solid var(--line)}.panel.right{display:block}.canvas-shell{margin:15px auto 0}.studio-top{padding:10px}.studio-top .title-input{width:160px}.studio-top .spacer,.save-status{display:none}.studio-top .btn{padding:8px 10px;font-size:12px}.footer{gap:20px}.count{width:100%;margin:0}.modal{padding:22px}.original-note{margin-top:28px}.preview-top{margin-bottom:8px}.phone-chat{height:100px}}
@@ -22,23 +22,186 @@
 .menu-background-controls p { margin: 0; }
 .menu-background-controls + #phoneWrapper .canvas-shell { margin-top: 16px; }
 .menu-background-controls + #phoneWrapper.phone-wrap .canvas-shell { margin-top: 0; }
+#editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.studio-top { padding-right: 0; }
+.studio { grid-column: 1 / -1; }
+.studio-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  grid-area: 1 / 2;
+  padding: 15px 3vw 15px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.studio-actions #exportBtn { white-space: nowrap; }
+.mobile-view-switch, .mobile-edit-jumps, .mobile-background-heading { display: none; }
+
+@media (max-width: 720px) {
+  .topbar { height: auto; min-height: 54px; padding: env(safe-area-inset-top) 14px 0; }
+  .topbar .logo { gap: 9px; font-size: 18px; }
+  .topbar .logo b { width: 30px; height: 30px; border-radius: 9px; font-size: 18px; }
+  .topbar .logo small { display: none; }
+  .toplinks .badge { display: none; }
+  .toplinks .quiet { display: block; font-size: 13px; }
+  .editing { overflow: hidden; }
+  .embedded .topbar { position: absolute; top: 4px; right: 6px; min-height: 0; padding: 0; border: 0; background: transparent; }
+  .embedded .topbar .logo, .editing .topbar, #simulatorIntegrationBanner,
+  .gallery-wrap .hero, .section-head p { display: none; }
+  .gallery-wrap { padding: 14px max(14px, env(safe-area-inset-right)) 30px max(14px, env(safe-area-inset-left)); }
+  .section-head { gap: 10px; margin: 0 0 10px; }
+  .section-head h2 { font-size: 20px; }
+  .searchbox { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .searchbox input { width: 100%; font-size: 16px; }
+  .searchbox .btn { padding-inline: 10px; white-space: nowrap; font-size: 13px; }
+  .searchbox .accent { grid-column: 1 / -1; justify-self: start; }
+  .filters { gap: 4px 6px; margin-bottom: 12px; }
+  .filters .chip { padding: 5px 10px; }
+  .filters .count { width: auto; margin: 0 0 0 auto; }
+  .template-grid { gap: 10px; }
+  .card-info { padding: 10px; }
+  .card-title { gap: 2px; }
+  .card-title h3, .card-foot span { overflow-wrap: anywhere; }
+  .card-foot { flex-wrap: wrap; gap: 1px 5px; }
+
+  #editor {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .studio-top, .mobile-view-switch, .studio-actions { flex: none; }
+  .studio-top { flex-wrap: nowrap; gap: 6px; padding: max(5px, env(safe-area-inset-top)) 10px 5px; }
+  .embedded .studio-top { padding-top: 5px; }
+  .studio-top .title-input {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    border-color: var(--line);
+    text-overflow: ellipsis;
+    font-size: 16px;
+  }
+  .studio-top .quiet, .studio-top .btn { flex: none; white-space: nowrap; padding-inline: 7px; font-size: 13px; }
+  .mobile-view-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    margin: 7px 12px;
+    border-radius: 10px;
+    background: #e5e9df;
+  }
+  .mobile-view-switch button {
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    font-weight: 700;
+    color: #4a594f;
+  }
+  .mobile-view-switch button[aria-pressed="true"] {
+    background: var(--green);
+    color: #fff;
+  }
+  .studio {
+    flex: 1 1 auto;
+    display: block;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding: 56px 0 12px;
+  }
+  .mobile-edit-jumps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-inline: 6px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    z-index: 2;
+    top: 0;
+  }
+  .mobile-edit-jumps .quiet { padding-inline: 4px; font-size: 13px; color: var(--green); }
+  .panel, .panel.right { padding: 16px 14px; border-inline: 0; }
+  .panel h2 { margin-bottom: 12px; }
+  .panel .two-col { grid-template-columns: repeat(auto-fit, minmax(min(184px, 100%), 1fr)); }
+  .workspace { padding: 14px; min-height: 0; }
+  #editor[data-view="edit"] .workspace { background: var(--paper); border-top: 1px solid var(--line); }
+  #editor[data-view="edit"] .workspace > :not(.menu-background-controls),
+  #editor[data-view="preview"] .studio > :not(.workspace),
+  #editor[data-view="preview"] .menu-background-controls { display: none; }
+  #editor[data-view="preview"] .studio { scroll-padding-top: 12px; }
+  #editor[data-view="preview"] .workspace { min-height: 100%; }
+  .menu-background-controls { margin: 0; padding: 0; border: 0; }
+  .mobile-background-heading { display: block; font-size: 16px; margin: 0 0 4px; }
+  .menu-background-buttons { gap: 6px 10px; }
+  .menu-background-filename { width: 100%; }
+  .field { font-size: 14px; }
+  .field input:not([type="checkbox"]), .field select, .field textarea, #exportFormat { min-height: 44px; font-size: 16px; }
+  .field input[type="range"], .menu-background-fade input { min-height: 36px; }
+  .item-tabs { gap: 4px; }
+  .item-tab { width: 44px; font-size: 14px; }
+  .layout-btn { font-size: 12px; }
+  .upload-label { display: grid; place-items: center; }
+  .toplinks .quiet, .searchbox .btn, .filters .chip, .studio-top .quiet, .studio-top .btn,
+  .studio-top .title-input, .mobile-view-switch button, .mobile-edit-jumps .quiet, .workspace button:not(.hit),
+  .item-tab, .icon-button, .layout-btn, .panel .mini-btn, .upload-label, .studio-actions button, .modal button {
+    min-height: 44px;
+  }
+  .preview-top { flex-wrap: wrap; row-gap: 7px; }
+  .segmented { padding: 2px; }
+  .preview-hint { margin: 14px auto; }
+  .workspace .canvas-shell { margin-top: 8px; }
+  .workspace .phone-wrap .canvas-shell { margin-top: 0; }
+  .studio-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 8px;
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  .studio-actions .btn { padding: 7px; font-size: 14px; }
+  .studio-actions #applyToSimulator:not([hidden]) + #exportBtn {
+    color: var(--green);
+    background: var(--paper);
+    border-color: var(--green);
+  }
+  .modal-backdrop { grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 12px; }
+  .modal { width: min(100%, 540px); min-width: 0; max-height: 100%; padding: 18px; }
+  .modal .eyebrow { display: none; }
+  .modal h2 { font-size: 20px; }
+  .export-option > span { flex-shrink: 0; white-space: nowrap; }
+  .modal .modal-actions { margin-top: 16px; }
+  .editing .toast { bottom: calc(68px + env(safe-area-inset-bottom)); width: max-content; }
+}
 </style>
 </head>
 <body>
 <header class="topbar"><div class="logo"><b>m</b><div>Menu Atelier<small>圖文選單創作室</small></div></div><div class="toplinks"><span class="badge">LINE OA 官方版型</span><button class="quiet" id="helpBtn">使用指南 ↗</button></div></header>
 <main id="gallery" class="gallery-wrap">
 <section class="hero"><div><div class="eyebrow">A LITTLE DESIGN. A BETTER CONNECTION.</div><h1>你的品牌，<br>從一份<em>好選單</em>開始。</h1><p>為 LINE 官方帳號打造剛剛好的第一印象。挑選原創範例，在 LINE OA 官方版型上調整品牌文字、色彩及按鈕動作。</p><div class="hero-tags"><span>✦ 100% 原創範例</span><span>✦ 不需要設計經驗</span><span>✦ 圖片直接下載</span></div></div><div class="hero-art"><canvas id="heroCanvas" width="750" height="506" aria-label="原創圖文選單範例"></canvas><div class="art-note">✧ 小小選單，大大可能</div></div></section>
-<div class="section-head"><div><h2>找到你的品牌風格<span style="color:#adba9b">.</span></h2><p>從喜歡的範例開始，選擇官方版型後再調整設計。</p></div><div class="searchbox"><input type="search" id="search" placeholder="搜尋版型、風格或行業" aria-label="搜尋版型"><button id="importGallery" class="btn">匯入草稿</button></div></div>
+<div class="section-head"><div><h2>挑選選單範本</h2><p>從喜歡的範例開始，選擇官方版型後再調整設計。</p></div><div class="searchbox"><input type="search" id="search" placeholder="搜尋版型、風格或行業" aria-label="搜尋版型"><button id="importGallery" class="btn">匯入草稿</button></div></div>
 <nav class="filters" id="filters" aria-label="行業分類"></nav><div id="templateGrid" class="template-grid"></div><div id="empty" class="empty hidden">沒有符合的版型，換個關鍵字試試。</div>
 <div class="original-note"><span style="font-size:24px">✧</span><div><strong>每一份靈感，都從原創開始</strong>圖文選單採用 LINE OA 官方版型。畫面範例、文案、圖示與裝飾為原創，範例品牌為虛構名稱。</div></div>
 <footer class="footer"><span>MENU ATELIER / 讓設計成為日常</span><span>圖片在你的瀏覽器中處理，無須 AI API Key。</span></footer>
 </main>
-<section id="editor" class="hidden">
-<div class="studio-top"><button class="quiet" id="backBtn">← 版型庫</button><input id="projectName" class="title-input" maxlength="100" aria-label="設計名稱"><span class="save-status" id="saveStatus">草稿只儲存於此瀏覽器</span><div class="spacer"></div><button class="btn" id="saveBtn">儲存草稿</button><button class="btn primary" id="exportBtn">下載作品 ↗</button></div>
-<div class="studio">
-<aside class="panel"><h2>整體設計</h2><label class="field">LINE 帳號名稱<input id="brand" maxlength="28"></label><p class="small">帳號名稱顯示於手機預覽。圖片使用滿版格位，不預留標頭或外框。</p><div class="two-col"><label class="field">選單尺寸<select id="size"><option value="large">大 · 2500 × 1686</option><option value="small">小 · 2500 × 843</option></select></label><label class="field">設計風格<select id="style"><option value="botanical">自然植感</option><option value="paper">溫柔紙感</option><option value="minimal">簡約留白</option><option value="dark">深色質感</option><option value="playful">活力幾何</option><option value="wave">流線波紋</option><option value="gradient">柔彩漸層</option><option value="editorial">俐落編輯</option></select></label></div><label class="field">中文字型<select id="font"><option value="sans">現代黑體</option><option value="serif">優雅明體</option></select></label><label class="field">文字大小 <span id="fontScaleValue">100%</span><input id="fontScale" type="range" min="75" max="135" step="5" value="100"></label><h3>LINE OA 版型</h3><div class="layout-buttons" id="layoutButtons"></div><p class="small">點擊區域依所選 LINE OA 版型固定。請在官方後台選擇相同版型。</p><h3>品牌色彩</h3><div id="colorFields" class="color-grid"></div><h3>LINE 選單設定</h3><label class="field">聊天列顯示文字<input id="chatBarText" maxlength="14" placeholder="開啟選單"></label><label class="field"><input id="defaultOpen" type="checkbox" checked> 預設展開選單</label><p class="small">在官方後台上傳圖片後，請逐格設定點擊動作。</p></aside>
+<section id="editor" class="hidden" data-view="edit">
+<div class="studio-top"><button class="quiet" id="backBtn">← 版型庫</button><input id="projectName" class="title-input" maxlength="100" aria-label="設計名稱"><span class="save-status" id="saveStatus">草稿只儲存於此瀏覽器</span><div class="spacer"></div><button class="btn" id="saveBtn">儲存草稿</button></div>
+<div class="mobile-view-switch" role="group" aria-label="選單工作區">
+  <button type="button" id="mobileEdit" aria-pressed="true" aria-controls="studio">編輯</button>
+  <button type="button" id="mobilePreview" aria-pressed="false" aria-controls="studio">預覽</button>
+</div>
+<div class="studio" id="studio">
+<nav class="mobile-edit-jumps" aria-label="編輯區段">
+  <button type="button" class="quiet" data-edit-jump="designHeading">整體設計</button>
+  <button type="button" class="quiet" data-edit-jump="backgroundHeading">背景圖片</button>
+  <button type="button" class="quiet" data-edit-jump="itemHeading">按鈕內容</button>
+</nav>
+<aside class="panel"><h2 id="designHeading" tabindex="-1">整體設計</h2><label class="field">LINE 帳號名稱<input id="brand" maxlength="28"></label><p class="small">帳號名稱顯示於手機預覽。圖片使用滿版格位，不預留標頭或外框。</p><div class="two-col"><label class="field">選單尺寸<select id="size"><option value="large">大 · 2500 × 1686</option><option value="small">小 · 2500 × 843</option></select></label><label class="field">設計風格<select id="style"><option value="botanical">自然植感</option><option value="paper">溫柔紙感</option><option value="minimal">簡約留白</option><option value="dark">深色質感</option><option value="playful">活力幾何</option><option value="wave">流線波紋</option><option value="gradient">柔彩漸層</option><option value="editorial">俐落編輯</option></select></label></div><label class="field">中文字型<select id="font"><option value="sans">現代黑體</option><option value="serif">優雅明體</option></select></label><label class="field">文字大小 <span id="fontScaleValue">100%</span><input id="fontScale" type="range" min="75" max="135" step="5" value="100"></label><h3>LINE OA 版型</h3><div class="layout-buttons" id="layoutButtons"></div><p class="small">點擊區域依所選 LINE OA 版型固定。請在官方後台選擇相同版型。</p><h3>品牌色彩</h3><div id="colorFields" class="color-grid"></div><h3>LINE 選單設定</h3><label class="field">聊天列顯示文字<input id="chatBarText" maxlength="14" placeholder="開啟選單"></label><label class="field"><input id="defaultOpen" type="checkbox" checked> 預設展開選單</label><p class="small">在官方後台上傳圖片後，請逐格設定點擊動作。</p></aside>
 <div class="workspace"><div class="preview-top"><span id="dimensions"></span><div class="segmented"><button id="designView" class="active">設計畫布</button><button id="phoneView">手機預覽</button></div></div>
 <div class="menu-background-controls" aria-label="背景圖片設定">
+  <h2 id="backgroundHeading" class="mobile-background-heading" tabindex="-1">背景圖片</h2>
   <div class="menu-background-buttons">
     <button type="button" id="pickBg" class="btn">上傳背景圖片</button>
     <input type="file" id="bgUpload" accept="image/jpeg,image/png,image/webp" hidden>
@@ -51,8 +214,12 @@
   <p class="small">圖片會置中裁切以填滿選單，可上傳 12 MB 以內的 JPG、PNG 或 WebP 素材。</p>
 </div>
 <div id="phoneWrapper"><div class="phone-head hidden" id="phoneHead">‹　<span id="phoneBrand">品牌名稱</span>　☰</div><div class="phone-chat hidden" id="phoneChat"><span class="bubble">歡迎加入！點擊下方選單，探索更多品牌資訊。</span></div><div class="canvas-shell" id="canvasShell"><canvas id="mainCanvas" width="2500" height="1686" aria-label="圖文選單設計預覽"></canvas><div id="hitLayer" class="hit-layer"></div></div><div class="phone-bar hidden" id="phoneBar">⌨　　開啟選單　⌃</div></div><p class="preview-hint" id="previewHint">點選畫布上的區塊，編輯文字、圖示與動作。</p><div style="text-align:center"><label class="small"><input id="showAreas" type="checkbox"> 顯示點擊區域</label></div><div id="validationNotice" class="notice hidden"></div></div>
-<aside class="panel right"><h2>按鈕內容</h2><div class="item-tabs" id="itemTabs"></div><div><label class="field">主標題<input id="itemLabel" maxlength="24"></label><label class="field">副標題<input id="itemSub" maxlength="50"></label><label class="field">圖示</label><div id="iconSelect" class="icon-select"></div><label class="upload-label" style="margin-top:13px">＋ 上傳這個按鈕的照片<input type="file" id="itemUpload" accept="image/png,image/jpeg,image/webp"></label><button class="mini-btn" id="removeItemImage">移除按鈕照片</button><label class="field">照片縮放<input id="imageZoom" type="range" min="100" max="220" step="5" value="100"></label></div><div><label class="field">點擊動作<select id="actionType"><option value="message">傳送文字訊息</option><option value="uri">開啟連結 / 電話</option></select></label><label class="field"><span id="actionValueLabel">傳送的訊息</span><textarea id="actionValue" maxlength="300"></textarea></label><p class="small" id="actionHelp">點擊後，使用者會傳送這段文字給官方帳號。</p></div></aside>
-</div></section>
+<aside class="panel right"><h2 id="itemHeading" tabindex="-1">按鈕內容</h2><div class="item-tabs" id="itemTabs"></div><div><label class="field">主標題<input id="itemLabel" maxlength="24"></label><label class="field">副標題<input id="itemSub" maxlength="50"></label><label class="field">圖示</label><div id="iconSelect" class="icon-select"></div><label class="upload-label" style="margin-top:13px">＋ 上傳這個按鈕的照片<input type="file" id="itemUpload" accept="image/png,image/jpeg,image/webp"></label><button class="mini-btn" id="removeItemImage">移除按鈕照片</button><label class="field">照片縮放<input id="imageZoom" type="range" min="100" max="220" step="5" value="100"></label></div><div><label class="field">點擊動作<select id="actionType"><option value="message">傳送文字訊息</option><option value="uri">開啟連結 / 電話</option></select></label><label class="field"><span id="actionValueLabel">傳送的訊息</span><textarea id="actionValue" maxlength="300"></textarea></label><p class="small" id="actionHelp">點擊後，使用者會傳送這段文字給官方帳號。</p></div></aside>
+</div>
+<div class="studio-actions" role="group" aria-label="完成選單">
+  <button type="button" class="btn primary" id="exportBtn">下載作品</button>
+</div>
+</section>
 <input type="file" id="draftUpload" class="hidden" accept="application/json,.json">
 <div id="modalBackdrop" class="modal-backdrop hidden"><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div></div><div id="toast" class="toast hidden" role="status"></div>
 <script>
@@ -335,6 +502,8 @@ const LAYOUT_BY_COUNT = {
 };
 const areaLabel = index => String.fromCharCode(65 + index);
 let state=null, activeItem=0, category='全部', phone=false, imageCache=new Map(), drawToken=0, saveTimer, toastTimer, lastFocus;
+const mobileStudio = window.matchMedia('(max-width: 720px)');
+let mobileEditScroll = 0;
 const imageUploads = new Map();
 const asBlob = (canvas, type, quality) => new Promise((resolve, reject) => {
   canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('無法產生圖片，請更換圖片後再試。')), type, quality);
@@ -553,11 +722,17 @@ function bind() {
   $('showAreas').onchange = () => $('hitLayer').classList.toggle('show-areas', $('showAreas').checked);
   $('designView').onclick = () => setPhone(false);
   $('phoneView').onclick = () => setPhone(true);
+  $('mobileEdit').onclick = () => setMobilePane('edit');
+  $('mobilePreview').onclick = () => setMobilePane('preview');
+  document.querySelectorAll('[data-edit-jump]').forEach(button => {
+    button.onclick = () => moveToEditHeading(button.dataset.editJump);
+  });
   $('backBtn').onclick = () => {
     cancelImageUploads(state);
     persistDraft();
     $('editor').classList.add('hidden');
     $('gallery').classList.remove('hidden');
+    document.body.classList.remove('editing');
     window.scrollTo(0, 0);
   };
   $('saveBtn').onclick = () => {
@@ -571,12 +746,31 @@ function bind() {
   $('modalBackdrop').onclick = event => { if (event.target === $('modalBackdrop')) closeModal(); };
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('modalBackdrop').classList.contains('hidden')) closeModal(); });
 }
+function setMobilePane(view) {
+  const editor = $('editor');
+  if (editor.dataset.view === view) return;
+  const studio = $('studio');
+  if (view === 'preview') mobileEditScroll = studio.scrollTop;
+  editor.dataset.view = view;
+  $('mobileEdit').setAttribute('aria-pressed', String(view === 'edit'));
+  $('mobilePreview').setAttribute('aria-pressed', String(view === 'preview'));
+  studio.scrollTop = view === 'edit' ? mobileEditScroll : 0;
+}
+function moveToEditHeading(id) {
+  const heading = $(id);
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'start' });
+}
 function openEditor(design) {
   cancelImageUploads(state);
   state = design;
   activeItem = 0;
   $('gallery').classList.add('hidden');
   $('editor').classList.remove('hidden');
+  document.body.classList.add('editing');
+  mobileEditScroll = 0;
+  setMobilePane('edit');
+  $('studio').scrollTop = 0;
   syncControls();
   setPhone(false);
   changed();
@@ -615,7 +809,31 @@ function changeLayout(id) {
 }
 
 function renderPreview(){if(!state)return;renderMenu($('mainCanvas'),state);$('dimensions').textContent='LINE OA '+LAYOUTS[state.layout].label+' · 2500 × '+HEIGHTS[state.size]+' px';$('fontScaleValue').textContent=state.fontScale+'%';$('phoneBrand').textContent=state.brand;$('phoneBar').textContent='⌨　　'+state.chatBarText+'　⌃';renderHitAreas();let issues=validate(state,false);$('validationNotice').textContent=issues.join('；');$('validationNotice').classList.toggle('hidden',!issues.length)}
-function renderHitAreas(){let layer=$('hitLayer');layer.replaceChildren();state.areas.forEach((a,i)=>{let b=make('button','hit'+(i===activeItem?' selected':''));b.style.left=a.x/W*100+'%';b.style.top=a.y/HEIGHTS[state.size]*100+'%';b.style.width=a.width/W*100+'%';b.style.height=a.height/HEIGHTS[state.size]*100+'%';b.setAttribute('aria-label','選取按鈕 '+areaLabel(i)+' '+state.items[i].label);b.append(make('b','',areaLabel(i)));b.onclick=()=>{activeItem=i;syncItem();renderHitAreas()};layer.append(b)})}
+function renderHitAreas() {
+  const layer = $('hitLayer');
+  layer.replaceChildren();
+  state.areas.forEach((area, index) => {
+    const button = make('button', 'hit' + (index === activeItem ? ' selected' : ''));
+    Object.assign(button.style, {
+      left: area.x / W * 100 + '%',
+      top: area.y / HEIGHTS[state.size] * 100 + '%',
+      width: area.width / W * 100 + '%',
+      height: area.height / HEIGHTS[state.size] * 100 + '%'
+    });
+    button.setAttribute('aria-label', '選取按鈕 ' + areaLabel(index) + ' ' + state.items[index].label);
+    button.append(make('b', '', areaLabel(index)));
+    button.onclick = () => {
+      activeItem = index;
+      syncItem();
+      renderHitAreas();
+      if (mobileStudio.matches) {
+        setMobilePane('edit');
+        moveToEditHeading('itemHeading');
+      }
+    };
+    layer.append(button);
+  });
+}
 function setPhone(v){phone=v;$('phoneWrapper').classList.toggle('phone-wrap',v);['phoneHead','phoneChat','phoneBar'].forEach(id=>$(id).classList.toggle('hidden',!v));$('designView').classList.toggle('active',!v);$('phoneView').classList.toggle('active',v);$('hitLayer').style.pointerEvents=v?'none':'auto';$('hitLayer').style.visibility=v?'hidden':'visible';}
 function changed(){renderPreview();syncImageControls();queueSave()}
 function queueSave(){clearTimeout(saveTimer);$('saveStatus').textContent='正在儲存本機草稿…';saveTimer=setTimeout(persistDraft,700)}
@@ -744,7 +962,42 @@ function toRichMenu(s){const errors=validate(s,true);if(errors.length)throw new 
 function modal(html){lastFocus=document.activeElement;$('modal').innerHTML=html;$('modalBackdrop').classList.remove('hidden');const first=$('modal').querySelector('button,input,select');if(first)first.focus()}
 function closeModal(){$('modalBackdrop').classList.add('hidden');if(lastFocus&&lastFocus.isConnected)lastFocus.focus()}
 function confirmModal(title,text,fn){modal('<h2 id="modalTitle"></h2><p id="confirmText"></p><div class="modal-actions"><button class="btn" id="cancelConfirm">取消</button><button class="btn primary" id="doConfirm">確定</button></div>');$('modalTitle').textContent=title;$('confirmText').textContent=text;$('cancelConfirm').onclick=closeModal;$('doConfirm').onclick=()=>{closeModal();fn()}}
-function exportDialog(){modal('<span class="eyebrow">READY TO CONNECT</span><h2 id="modalTitle">把你的品牌，帶到 LINE。</h2><p>圖片與按鈕設定分開下載，依你的使用方式選擇。</p><label class="field">圖片格式<select id="exportFormat"><option value="image/png">PNG · 純色、線條最清楚</option><option value="image/jpeg">JPG · 適合照片，檔案較小</option></select></label><button class="export-option" id="downloadImage" style="width:100%;background:#fff;text-align:left"><span style="font-size:24px">▧</span><div><b>下載選單圖片</b><span id="exportDimensions"></span></div><span style="margin-left:auto">↓</span></button><button class="export-option" id="downloadJson" style="width:100%;background:#fff;text-align:left"><span style="font-size:24px">{ }</span><div><b>下載 LINE 動作 JSON（選用）</b><span>供 Messaging API 使用。後台上傳只需圖片。</span></div><span style="margin-left:auto">↓</span></button><div class="action-note">下載的圖片小於 1 MB。PNG 檔案過大時會自動改用 JPG，圖片尺寸維持相同。回到 LINE OA 後台選擇同樣版型並上傳圖片，再逐格設定動作。</div><p id="exportStatus" class="small" role="status"></p><div class="modal-actions"><button class="btn" id="closeExport">完成</button></div>');$('exportDimensions').textContent=LAYOUTS[state.layout].label+' · 2500 × '+HEIGHTS[state.size]+' px · 不含編輯框線';$('closeExport').onclick=closeModal;$('downloadImage').onclick=exportImage;$('downloadJson').onclick=()=>{try{download(JSON.stringify(toRichMenu(state),null,2),safeName()+'-LINE動作.json','application/json');$('exportStatus').textContent='動作 JSON 已下載。'}catch(e){$('exportStatus').textContent=e.message;toast('請先修正畫面中的設定。')}}}
+function exportDialog() {
+  modal(`
+    <h2 id="modalTitle">下載圖文選單</h2>
+    <label class="field">圖片格式
+      <select id="exportFormat">
+        <option value="image/png">PNG · 純色、線條最清楚</option>
+        <option value="image/jpeg">JPG · 適合照片，檔案較小</option>
+      </select>
+    </label>
+    <button class="export-option" id="downloadImage" style="width:100%;background:#fff;text-align:left">
+      <span style="font-size:24px" aria-hidden="true">▧</span>
+      <div><b>下載選單圖片</b><span id="exportDimensions"></span></div>
+      <span style="margin-left:auto" aria-hidden="true">↓</span>
+    </button>
+    <button class="export-option" id="downloadJson" style="width:100%;background:#fff;text-align:left">
+      <span style="font-size:24px" aria-hidden="true">{ }</span>
+      <div><b>下載 LINE 動作 JSON（選用）</b><span>供 Messaging API 使用。</span></div>
+      <span style="margin-left:auto" aria-hidden="true">↓</span>
+    </button>
+    <div class="action-note">圖片小於 1 MB。PNG 過大時會改用 JPG，並保留原尺寸。在 LINE OA 後台選擇相同版型，上傳圖片後逐格設定動作。</div>
+    <p id="exportStatus" class="small" role="status"></p>
+    <div class="modal-actions"><button class="btn" id="closeExport">完成</button></div>
+  `);
+  $('exportDimensions').textContent = LAYOUTS[state.layout].label + ' · 2500 × ' + HEIGHTS[state.size] + ' px · 不含編輯框線';
+  $('closeExport').onclick = closeModal;
+  $('downloadImage').onclick = exportImage;
+  $('downloadJson').onclick = () => {
+    try {
+      download(JSON.stringify(toRichMenu(state), null, 2), safeName() + '-LINE動作.json', 'application/json');
+      $('exportStatus').textContent = '動作 JSON 已下載。';
+    } catch (error) {
+      $('exportStatus').textContent = error.message;
+      toast('請先修正畫面中的設定。');
+    }
+  };
+}
 async function exportImage() {
   const button = $('downloadImage');
   const status = $('exportStatus');
@@ -868,6 +1121,7 @@ try {
 // Same-origin bridge for the teaching simulator. The editor also works on its own.
 (() => {
   const embedded = window.parent !== window;
+  document.body.classList.toggle('embedded', embedded);
   const applyButton = make('button', 'btn primary', '套用到教學模擬器');
   applyButton.id = 'applyToSimulator';
   applyButton.type = 'button';

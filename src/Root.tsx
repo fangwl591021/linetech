@@ -8,7 +8,8 @@ const MODE_KEY = 'linetech.teaching.mode';
 
 function loadMode(): TeachingMode {
   const saved = localStorage.getItem(MODE_KEY);
-  return saved === 'mobile' ? 'mobile' : 'desktop';
+  if (saved === 'mobile' || saved === 'desktop') return saved;
+  return window.matchMedia('(max-width: 720px) and (pointer: coarse)').matches ? 'mobile' : 'desktop';
 }
 
 export default function Root() {
@@ -33,7 +34,7 @@ export default function Root() {
 
   return (
     <>
-      {(mode === 'desktop' || desktopBroadcastCouponId) && <div hidden={mode !== 'desktop'}>
+      {(mode === 'desktop' || desktopBroadcastCouponId) && <div className="desktop-teaching-view" hidden={mode !== 'desktop'}>
         <App onShareCoupon={shareCoupon} />
       </div>}
       {mode === 'mobile' && <MobileRichMenuSimulator

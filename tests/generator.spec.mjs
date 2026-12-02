@@ -559,27 +559,135 @@ test('embedded editor retains PNG download at full LINE image dimensions', async
   await expect(frame.locator('#exportStatus')).toContainText('圖片已下載');
 });
 
-test('generator gallery and editor fit a 390px phone viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await mobileEditor(page);
-  await page.getByRole('button', { name: '選單生成器', exact: true }).click();
-  const frame = generatorFrame(page);
-  await expect(frame.locator('.template-card')).toHaveCount(18);
-  const box = await generatorDialog(page).boundingBox();
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(390);
-  await expect.poll(() => frame.locator('html').evaluate(element => element.scrollWidth <= window.innerWidth + 1)).toBe(true);
-  await frame.locator('.template-card').first().click();
-  await expect(frame.locator('#applyToSimulator')).toBeVisible();
-  await expect(frame.getByRole('button', { name: '上傳背景圖片', exact: true })).toBeVisible();
-  await expect.poll(() => frame.locator('html').evaluate(element => element.scrollWidth <= window.innerWidth + 1)).toBe(true);
-  await frame.locator('#itemLabel').fill('手機窄版編輯');
-  const colors = [[49, 143, 114], [136, 72, 169]];
-  const samples = [[100, 80], [2300, 80]];
-  await chooseBackground(page, frame, await stripedBackground(page, 'mobile-background.png', 1686, colors));
-  await expectArtworkColors(frame.locator('#mainCanvas'), samples, colors);
-  await applyGenerator(page, frame);
-  const artwork = page.locator('.mobile-selected-preview img');
-  await expectImageDimensions(artwork, 2500, 1686);
-  await expectArtworkColors(artwork, samples, colors);
+async function openTouchscreenGenerator(page) {
+  await page.locator('.mobile-home-grid').getByRole('button', { name: '圖文選單', exact: true }).tap();
+  await page.locator('.mobile-fixed-action').getByRole('button', { name: '建立', exact: true }).tap();
+  await page.getByRole('button', { name: '選單生成器', exact: true }).tap();
+  return generatorFrame(page);
+}
+
+async function expectPhoneGeneratorWidth(page, frame) {
+  await expect(generatorDialog(page)).toBeInViewport({ ratio: 0.99 });
+  await expect.poll(() => frame.locator('html').evaluate(element =>
+    element.scrollWidth <= window.innerWidth + 1
+  )).toBe(true);
+}
+
+async function expectWithinPhoneViewport(page, element) {
+  await expect(element).toBeVisible();
+  const box = await element.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box.x).toBeGreaterThanOrEqual(-1);
+  expect(box.y).toBeGreaterThanOrEqual(-1);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+  return box;
+}
+
+async function expectPhoneGeneratorActions(page, frame) {
+  const footer = frame.locator('.studio-actions');
+  const apply = footer.getByRole('button', { name: '套用到教學模擬器', exact: true });
+  const download = footer.getByRole('button', { name: '下載作品', exact: true });
+  expect((await expectWithinPhoneViewport(page, apply)).height).toBeGreaterThanOrEqual(44);
+  expect((await expectWithinPhoneViewport(page, download)).height).toBeGreaterThanOrEqual(44);
+  await expect.poll(() => frame.locator('html').evaluate(() => window.scrollY)).toBe(0);
+}
+
+test.describe('generator touchscreen layout', () => {
+  test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+
+  test('390px phone edits and previews a design with actions within reach', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const frame = await openTouchscreenGenerator(page);
+    const cards = frame.locator('.template-card');
+    await expect(cards).toHaveCount(18);
+    await expectPhoneGeneratorWidth(page, frame);
+    await expect(cards.first()).toBeInViewport({ ratio: 0.5 });
+    await cards.first().tap();
+
+    const edit = frame.getByRole('button', { name: '編輯', exact: true });
+    const preview = frame.getByRole('button', { name: '預覽', exact: true });
+    const canvas = frame.locator('#mainCanvas');
+    const label = frame.locator('#itemLabel');
+    await expect(edit).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvas).toBeHidden();
+    await expectPhoneGeneratorWidth(page, frame);
+    await expectPhoneGeneratorActions(page, frame);
+
+    const colors = [[49, 143, 114], [136, 72, 169]];
+    const samples = [[100, 80], [2300, 80]];
+    const file = await stripedBackground(page, 'mobile-background.png', 1686, colors);
+    await frame.getByRole('button', { name: '背景圖片', exact: true }).tap();
+    const upload = frame.getByRole('button', { name: '上傳背景圖片', exact: true });
+    await expect(upload).toBeInViewport({ ratio: 0.99 });
+    const chooser = page.waitForEvent('filechooser');
+    await upload.tap();
+    await (await chooser).setFiles(file);
+    await frame.getByRole('button', { name: '按鈕內容', exact: true }).tap();
+    await expect(label).toBeInViewport({ ratio: 0.99 });
+    await label.tap();
+    await label.fill('手機窄版編輯');
+    await expect(label).toHaveValue('手機窄版編輯');
+    await expectPhoneGeneratorActions(page, frame);
+
+    await preview.tap();
+    await expect(preview).toHaveAttribute('aria-pressed', 'true');
+    await expect(label).toBeHidden();
+    await expect(canvas).toBeInViewport({ ratio: 0.99 });
+    await expectArtworkColors(canvas, samples, colors);
+    await expectPhoneGeneratorWidth(page, frame);
+    await expectPhoneGeneratorActions(page, frame);
+
+    await frame.locator('#hitLayer .hit').nth(1).tap();
+    await expect(edit).toHaveAttribute('aria-pressed', 'true');
+    await expect(label).toBeInViewport({ ratio: 0.99 });
+    await expect(label).toHaveValue('線上訂位');
+    await expectPhoneGeneratorActions(page, frame);
+
+    await frame.locator('#applyToSimulator').tap();
+    await expect(generatorDialog(page)).toHaveCount(0);
+    const artwork = page.locator('.mobile-selected-preview img');
+    await expectImageDimensions(artwork, 2500, 1686);
+    await expectArtworkColors(artwork, samples, colors);
+    await expect(page.locator('.linetech-label-summary')).toContainText('手機窄版編輯');
+  });
+
+  test('320px phone downloads a LINE-size image and applies from preview', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript(() => {
+      if (window.parent === window) localStorage.setItem('linetech.teaching.mode', 'desktop');
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: '手機版', exact: true }).tap();
+    const frame = await openTouchscreenGenerator(page);
+    await expectPhoneGeneratorWidth(page, frame);
+    await frame.locator('.template-card').filter({ hasText: '暮光・餐酒小館' }).tap();
+    await expectPhoneGeneratorWidth(page, frame);
+    await expectPhoneGeneratorActions(page, frame);
+
+    await frame.getByRole('button', { name: '預覽', exact: true }).tap();
+    await expect(frame.locator('#mainCanvas')).toBeInViewport({ ratio: 0.99 });
+    await expectPhoneGeneratorWidth(page, frame);
+    await expectPhoneGeneratorActions(page, frame);
+
+    await frame.locator('#exportBtn').tap();
+    const downloadImage = frame.locator('#downloadImage');
+    await expectWithinPhoneViewport(page, frame.locator('#modal'));
+    await expect(downloadImage).toBeInViewport({ ratio: 0.99 });
+    const downloadPromise = page.waitForEvent('download');
+    await downloadImage.tap();
+    const download = await downloadPromise;
+    expect(await download.failure()).toBeNull();
+    const bytes = await readFile(await download.path());
+    expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2500, 843]);
+    expect(bytes.length).toBeLessThan(1000000);
+    await frame.locator('#closeExport').tap();
+    await expectPhoneGeneratorActions(page, frame);
+
+    await frame.locator('#applyToSimulator').tap();
+    await expect(generatorDialog(page)).toHaveCount(0);
+    await expectImageDimensions(page.locator('.mobile-selected-preview img'), 2500, 843);
+  });
 });
