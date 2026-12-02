@@ -67,6 +67,114 @@ async function expectImageDimensions(image, width, height) {
   await expect.poll(() => image.evaluate(element => [element.naturalWidth, element.naturalHeight])).toEqual([width, height]);
 }
 
+async function stripedBackground(page, name, height, colors) {
+  const base64 = await page.evaluate(({ height, colors }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2500;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    for (const [index, color] of colors.entries()) {
+      context.fillStyle = `rgb(${color.join(',')})`;
+      context.fillRect(index * 1250, 0, 1250, height);
+    }
+    return canvas.toDataURL('image/png').split(',')[1];
+  }, { height, colors });
+  return { name, mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') };
+}
+
+async function expectArtworkColors(artwork, samplePositions, colors) {
+  await expect.poll(async () => {
+    const pixels = await artwork.evaluate((element, positions) => {
+      let canvas = element;
+      if (!(element instanceof HTMLCanvasElement)) {
+        if (!element.complete || !element.naturalWidth) return [];
+        canvas = document.createElement('canvas');
+        canvas.width = element.naturalWidth;
+        canvas.height = element.naturalHeight;
+        canvas.getContext('2d').drawImage(element, 0, 0);
+      }
+      const context = canvas.getContext('2d');
+      return positions.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3));
+    }, samplePositions);
+    return pixels.map((pixel, index) => pixel.every((channel, i) => Math.abs(channel - colors[index][i]) <= 4));
+  }).toEqual(colors.map(() => true));
+}
+
+async function chooseBackground(page, frame, file) {
+  const chooser = page.waitForEvent('filechooser');
+  await frame.locator('#pickBg').click();
+  await (await chooser).setFiles(file);
+}
+
+test('a desktop menu background is previewed, exported, applied and restored from the saved draft', async ({ page }) => {
+  await desktopEditor(page);
+  const frame = await openGenerator(page, bakery);
+  const originalColors = [[35, 108, 192], [240, 117, 54]];
+  const replacementColors = [[56, 158, 81], [117, 60, 152]];
+  const samples = [[100, 80], [2300, 80], [100, 1610], [2400, 1610]];
+  const repeated = ([left, right]) => [left, right, left, right];
+  const background = await stripedBackground(page, 'bakery-background.png', 1686, originalColors);
+  const replacement = await stripedBackground(page, 'replacement-background.png', 1686, replacementColors);
+  await expect(frame.getByRole('button', { name: '上傳背景圖片', exact: true })).toBeVisible();
+  await chooseBackground(page, frame, background);
+  await expect(frame.locator('#bgFileName')).toContainText('bakery-background.png');
+  await expect(frame.locator('#bgFade')).toHaveValue('0');
+  await expectArtworkColors(frame.locator('#mainCanvas'), samples, repeated(originalColors));
+  await expectHotspots(frame.locator('#hitLayer .hit'), topOneBottomThree);
+
+  await frame.locator('#exportBtn').click();
+  await frame.locator('#exportFormat').selectOption('image/png');
+  const downloadPromise = page.waitForEvent('download');
+  await frame.locator('#downloadImage').click();
+  const download = await downloadPromise;
+  const exported = await readFile(await download.path());
+  expect([exported.readUInt32BE(16), exported.readUInt32BE(20)]).toEqual([2500, 1686]);
+  expect(exported.length).toBeLessThanOrEqual(1000000);
+  await frame.locator('#closeExport').click();
+  await applyGenerator(page, frame);
+
+  const artwork = page.locator('.preview-menu img');
+  await expectImageDimensions(artwork, 2500, 1686);
+  await expectArtworkColors(artwork, samples, repeated(originalColors));
+  const decodedExport = await artwork.evaluate(async (img, base64) => {
+    const exportedImage = new Image();
+    exportedImage.src = `data:image/png;base64,${base64}`;
+    await exportedImage.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(img, 0, 0);
+    const applied = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    context.drawImage(exportedImage, 0, 0);
+    const downloaded = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    return downloaded.every((value, index) => value === applied[index]);
+  }, exported.toString('base64'));
+  expect(decodedExport).toBe(true);
+  await page.locator('.editor-toolbar').getByRole('button', { name: '儲存草稿', exact: true }).click();
+  await expect(page.locator('.toast')).toHaveText('已儲存於本機瀏覽器');
+  await page.reload();
+  await page.getByRole('button', { name: '建立圖文選單', exact: true }).click();
+  await page.getByRole('button', { name: '選單生成器', exact: true }).click();
+  const restored = generatorFrame(page);
+  await expectArtworkColors(restored.locator('#mainCanvas'), samples, repeated(originalColors));
+  await expect(restored.getByRole('button', { name: '更換背景圖片', exact: true })).toBeVisible();
+  await chooseBackground(page, restored, replacement);
+  await expect(restored.locator('#bgFileName')).toContainText('replacement-background.png');
+  await expectArtworkColors(restored.locator('#mainCanvas'), samples, repeated(replacementColors));
+  await chooseBackground(page, restored, {
+    name: 'broken-background.png', mimeType: 'image/png', buffer: Buffer.from('broken PNG file'),
+  });
+  await expect(restored.locator('#toast')).toContainText(/圖片無法讀取|不支援|圖片格式/);
+  await expect(restored.locator('#bgFileName')).toContainText('replacement-background.png');
+  await expectArtworkColors(restored.locator('#mainCanvas'), samples, repeated(replacementColors));
+  await restored.getByRole('button', { name: '移除背景圖片', exact: true }).click();
+  await expectArtworkColors(restored.locator('#mainCanvas'), samples, [
+    [167, 97, 55], [167, 97, 55], [255, 251, 243], [255, 251, 243],
+  ]);
+  await expectHotspots(restored.locator('#hitLayer .hit'), topOneBottomThree);
+});
+
 test('the bakery example renders and applies the official top-one bottom-three desktop layout', async ({ page }) => {
   await desktopEditor(page);
   const frame = await openGenerator(page, bakery);
@@ -455,8 +563,15 @@ test('generator gallery and editor fit a 390px phone viewport', async ({ page })
   await expect.poll(() => frame.locator('html').evaluate(element => element.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await frame.locator('.template-card').first().click();
   await expect(frame.locator('#applyToSimulator')).toBeVisible();
+  await expect(frame.getByRole('button', { name: '上傳背景圖片', exact: true })).toBeVisible();
   await expect.poll(() => frame.locator('html').evaluate(element => element.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await frame.locator('#itemLabel').fill('手機窄版編輯');
+  const colors = [[49, 143, 114], [136, 72, 169]];
+  const samples = [[100, 80], [2300, 80]];
+  await chooseBackground(page, frame, await stripedBackground(page, 'mobile-background.png', 1686, colors));
+  await expectArtworkColors(frame.locator('#mainCanvas'), samples, colors);
   await applyGenerator(page, frame);
-  await expectImageDimensions(page.locator('.mobile-selected-preview img'), 2500, 1686);
+  const artwork = page.locator('.mobile-selected-preview img');
+  await expectImageDimensions(artwork, 2500, 1686);
+  await expectArtworkColors(artwork, samples, colors);
 });
