@@ -34,10 +34,10 @@ import {
   X
 } from 'lucide-react';
 
-import { readTraining, updateTraining, useTraining, welcomeText, normalizeKeyword, ruleKeywords, ruleMessages, type ReplyRule } from './trainingState';
+import { readTraining, updateTraining, useTraining, welcomeText, type ReplyRule } from './trainingState';
 import { AutoReplyMessages, AutoReplyMessagesPreview } from './AutoReplyMessages';
-import { AutoReplySchedule, type AutoReplyScheduleValue } from './AutoReplySchedule';
-import { describeReplyMessage, replyMessagesValid, toTypedReplyMessage, type TypedReplyMessage } from './replyMessageTypes';
+import { AutoReplySchedule } from './AutoReplySchedule';
+import { replyScheduleLabel, savedReplySchedule, useAutoReplyEditor } from './useAutoReplyEditor';
 
 import { AssetEditors } from './AssetEditors';
 import { CouponManager } from '../components/CouponManager';
@@ -171,91 +171,27 @@ function WelcomePage({ onBack }: { onBack: () => void }) {
   );
 }
 
-function replyEditorMessages(rule: ReplyRule) {
-  return rule.replyMessages ?? ruleMessages(rule).filter(message => message.trim()).map(toTypedReplyMessage);
-}
-
-function replyScheduleLabel(schedule: AutoReplyScheduleValue | null) {
-  if (!schedule) return '不設定';
-  if (schedule.kind === 'daily') return `${schedule.start}–${schedule.end}`;
-  const dates = [schedule.start, schedule.end].filter(Boolean)
-    .map(date => date.slice(0, 10).replaceAll('-', '/'));
-  return dates.join('–');
-}
-
-function savedReplySchedule(rule: ReplyRule): AutoReplyScheduleValue | null {
-  if (!rule.start && !rule.end) return null;
-  return { kind: rule.scheduleKind, start: rule.start ?? '', end: rule.end ?? '', timeZone: rule.timezone };
-}
-
 function AutoReplyPage({ onBack }: { onBack: () => void }) {
-  const config=useTraining();
+  const {
+    config, editId, title, setTitle, keywords, setKeywords, keyword, setKeyword, messages, setMessages,
+    mode, changeMode, schedule, setSchedule, start, settingsError, valid, addKeyword, save, toggleRule, removeRule,
+  } = useAutoReplyEditor();
   const [page,setPage]=useState<'list'|'content'|'settings'|'schedule'>('list');
-  const [editId,setEditId]=useState<string|null>(null);
-  const [title,setTitle]=useState('');
-  const [keywords,setKeywords]=useState<string[]>([]);
-  const [keyword,setKeyword]=useState('');
-  const [messages,setMessages]=useState<TypedReplyMessage[]>([]);
-  const [mode,setMode]=useState<'關鍵字'|'預設回應'>('預設回應');
   const [statusOpen,setStatusOpen]=useState(false);
-  const [schedule,setSchedule]=useState<AutoReplyScheduleValue|null>(null);
   const [preview,setPreview]=useState(false);
   const [toast,setToast]=useState('');
-  const flash=(t:string)=>setToast(t);
-  function fresh() {
-    setEditId(null);
-    setTitle('');
-    setKeywords([]);
-    setKeyword('');
-    setMessages([]);
-    setMode('預設回應');
-    setSchedule(null);
+
+  function edit(rule?: ReplyRule) {
+    start(rule);
     setToast('');
     setPage('settings');
   }
-  function edit(rule: ReplyRule) {
-    setEditId(rule.id);
-    setTitle(rule.title || rule.keyword || '自動回應');
-    setKeywords(ruleKeywords(rule));
-    setKeyword('');
-    setMessages(replyEditorMessages(rule));
-    setMode(rule.mode);
-    setSchedule(savedReplySchedule(rule));
-    setToast('');
-    setPage('settings');
+
+  function finish(error: string) {
+    setToast(error);
+    if (!error) setPage('list');
   }
-  const addKeyword=()=>{
-    const k=keyword.trim();
-    if(!k)return;
-    if(keywords.length>=51){flash('最多登錄 51 個關鍵字');return;}
-    if(/\p{Extended_Pictographic}/u.test(k)){flash('關鍵字不支援表情符號');return;}
-    if(keywords.some(x=>normalizeKeyword(x)===normalizeKeyword(k))){flash('關鍵字已登錄');return;}
-    setKeywords(v=>[...v,k]);setKeyword('');setToast('');
-  };
-  const contentValid=replyMessagesValid(messages);
-  const settingsValid=Boolean(title.trim()&&(mode==='預設回應'||keywords.length>0)&&!keyword.trim());
-  const valid=contentValid&&settingsValid;
-  const save=(enabled:boolean)=>{
-    if(!valid)return;
-    if(keyword.trim()){flash('請先完成關鍵字登錄');return;}
-    const texts = messages.map(describeReplyMessage);
-    const rule: ReplyRule = {
-      id: editId ?? crypto.randomUUID(),
-      title: title.trim(),
-      mode,
-      keyword: mode === '關鍵字' ? keywords[0] : '',
-      keywords: mode === '關鍵字' ? keywords : [],
-      reply: texts[0],
-      messages: texts,
-      replyMessages: messages,
-      enabled,
-      start: schedule?.start || undefined,
-      end: schedule?.end || undefined,
-      scheduleKind: schedule?.kind,
-      timezone: schedule?.timeZone,
-    };
-    if(updateTraining({rules:[...config.rules.filter(r=>r.id!==rule.id),rule]})){setPage('list');setToast('');}else flash('本機儲存失敗');
-  };
+
   return <div className={"oa-mobile-screen auto-reply-screen auto-tw-screen auto-page-"+page}>
     <div className="auto-tw-status" aria-hidden="true"><span>07:14</span><span>▂▄▆▇ 5G ▰</span></div>
     {page==='list'?<>
@@ -267,14 +203,14 @@ function AutoReplyPage({ onBack }: { onBack: () => void }) {
           <button className="auto-tw-rule-button" onClick={()=>edit(r)}><span className="auto-rule-thumb"><ImageIcon size={27} fill="#caccd0" stroke="#e9eaed"/></span><span className="auto-tw-rule-info"><strong>{r.title||r.keyword||'自動回應'}</strong><span>{r.mode==='關鍵字'?'關鍵字回應':'一律回應'}</span>{(r.start || r.end) && <span>{replyScheduleLabel(savedReplySchedule(r))}</span>}<span className={r.enabled?'auto-on':'auto-off'}>{r.enabled?'使用中':'停用中'}</span></span></button>
         </div>)}
       </div>
-      <div className="auto-reply-footer"><button onClick={fresh}>建立</button></div>
+      <div className="auto-reply-footer"><button onClick={()=>edit()}>建立</button></div>
     </>:page==='content'?<>
       <Header title="訊息設定" onBack={()=>setPage('settings')} right={<button className="feature-text-link" onClick={()=>setPreview(true)}>預覽</button>}/>
       <AutoReplyMessages messages={messages} onChange={setMessages} />
       <div className="auto-reply-footer auto-stack">
         {toast && <p role="alert" className="menu-practice-error">{toast}</p>}
-        <button type="button" disabled={!valid} onClick={()=>save(true)}>啟用</button>
-        <button type="button" className="auto-secondary" disabled={!valid} onClick={()=>save(false)}>儲存</button>
+        <button type="button" disabled={!valid} onClick={()=>finish(save(true))}>啟用</button>
+        <button type="button" className="auto-secondary" disabled={!valid} onClick={()=>finish(save(false))}>儲存</button>
       </div>
     </>:page==='settings'?<>
       <Header title={editId?'編輯':'建立'} onBack={()=>setPage('list')} right={<button className="feature-text-link" onClick={()=>setPreview(true)}>預覽</button>}/>
@@ -287,13 +223,16 @@ function AutoReplyPage({ onBack }: { onBack: () => void }) {
           </div>
           <div className="auto-tw-title-foot"><small>標題為方便後台管理用，不會向用戶顯示。</small><small>{title.length}/20</small></div>
         </section>
-        <section className="auto-source-section auto-tw-types"><strong>回應類型</strong><a className="auto-tw-help" href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer"><CircleHelp size={15}/> Help</a><label className="auto-radio"><input type="radio" name="reply-mode" checked={mode==='預設回應'} onChange={()=>{setMode('預設回應');setKeyword('');}}/>一律回應</label><label className="auto-radio"><input type="radio" name="reply-mode" checked={mode==='關鍵字'} onChange={()=>setMode('關鍵字')}/>關鍵字回應</label>
-        {mode==='關鍵字'&&<><form className="auto-keyword-entry" onSubmit={e=>{e.preventDefault();addKeyword();}}><input aria-label="輸入關鍵字" maxLength={30} value={keyword} onChange={e=>setKeyword(e.target.value)} placeholder="輸入關鍵字"/><button aria-disabled={!keyword.trim()}>新增</button></form><small className="auto-keyword-count">{keyword.length}/30</small><div className="auto-chips">{keywords.map(k=><span key={k}>{k}<button aria-label={'刪除關鍵字 '+k} onClick={()=>setKeywords(v=>v.filter(x=>x!==k))}><X size={14}/></button></span>)}</div></>}
+        <section className="auto-source-section auto-tw-types"><strong>回應類型</strong><a className="auto-tw-help" href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer"><CircleHelp size={15}/> Help</a><label className="auto-radio"><input type="radio" name="reply-mode" checked={mode==='預設回應'} onChange={()=>changeMode('預設回應')}/>一律回應</label><label className="auto-radio"><input type="radio" name="reply-mode" checked={mode==='關鍵字'} onChange={()=>changeMode('關鍵字')}/>關鍵字回應</label>
+        {mode==='關鍵字'&&<><form className="auto-keyword-entry" onSubmit={e=>{e.preventDefault();setToast(addKeyword());}}><input aria-label="輸入關鍵字" maxLength={30} value={keyword} onChange={e=>setKeyword(e.target.value)} placeholder="輸入關鍵字"/><button aria-disabled={!keyword.trim()}>新增</button></form><small className="auto-keyword-count">{keyword.length}/30</small><div className="auto-chips">{keywords.map(k=><span key={k}>{k}<button aria-label={'刪除關鍵字 '+k} onClick={()=>setKeywords(v=>v.filter(x=>x!==k))}><X size={14}/></button></span>)}</div></>}
         </section>
         <section className="auto-source-section auto-tw-options"><strong>選項設定</strong><button className="auto-link-row" aria-label="指定日期或時間" onClick={()=>{setPage('schedule');setToast('');}}>指定日期或時間 <span>{replyScheduleLabel(schedule)} <ChevronRight size={16}/></span></button></section>
         {toast&&<p role="alert" className="menu-practice-error">{toast}</p>}
-        <div className="auto-inline-action"><button onClick={()=>{if(!settingsValid){flash(!title.trim()?'請輸入標題':mode==='關鍵字'&&(!keywords.length||keyword.trim())?'請完成關鍵字登錄':'請完成指定日期或時間設定');return;}setPage('content');setToast('');}}>下一步</button></div>
-        {editId&&<><div className="auto-inline-action"><button className="auto-secondary" onClick={()=>{if(config.rules.find(r=>r.id===editId&&!r.enabled&&!replyMessagesValid(replyEditorMessages(r)))){flash('請先設定回應訊息內容');return;}if(updateTraining({rules:config.rules.map(r=>r.id===editId?{...r,enabled:!r.enabled}:r)}))setPage('list');else flash('儲存失敗');}}>{config.rules.find(r=>r.id===editId)?.enabled?'停止使用':'啟用已儲存訊息'}</button></div><button className="auto-delete-link" onClick={()=>{if(updateTraining({rules:config.rules.filter(r=>r.id!==editId)}))setPage('list');else flash('刪除失敗');}}>刪除</button></>}
+        <div className="auto-inline-action"><button onClick={()=>{if(settingsError){setToast(settingsError);return;}setPage('content');setToast('');}}>下一步</button></div>
+        {editId&&<>
+          <div className="auto-inline-action"><button className="auto-secondary" onClick={()=>finish(toggleRule(editId))}>{config.rules.find(r=>r.id===editId)?.enabled?'停止使用':'啟用已儲存訊息'}</button></div>
+          <button className="auto-delete-link" onClick={()=>finish(removeRule(editId))}>刪除</button>
+        </>}
       </div>
     </>:<>
       <Header title="指定日期或時間" onBack={()=>setPage('settings')}/>

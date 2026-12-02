@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 interface SidebarProps {
-  active: 'rich-menu' | 'coupon';
+  active: 'rich-menu' | 'coupon' | 'autoreply';
   onNavigate: (page: SidebarProps['active']) => void;
 }
 
@@ -21,7 +21,9 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
     <aside className="sidebar">
       <NavItem icon={<Megaphone size={19}/>} label="群發訊息" />
       <NavItem icon={<BarChart3 size={19}/>} label="漸進式訊息" />
-      <NavItem icon={<MessageCircleReply size={19}/>} label="自動回應" badge="AI β" />
+      <NavItem icon={<MessageCircleReply size={19}/>} label="自動回應" badge="AI β" active={active === 'autoreply'} expanded />
+      <button type="button" className={`subnav desktop-subnav${active === 'autoreply' ? ' active' : ''}`}
+        aria-current={active === 'autoreply' ? 'page' : undefined} onClick={() => onNavigate('autoreply')}>自動回應訊息</button>
       <div className="sidebar-ai-hint">
         <Bot size={14}/><span>AI 聊天機器人（β）</span>
       </div>

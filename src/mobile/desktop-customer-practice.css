@@ -1,0 +1,91 @@
+.customer-practice--desktop {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dce5e0;
+  border-radius: 10px;
+  background: #f7faf8;
+  color: #24372c;
+}
+
+.customer-practice--desktop > h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.customer-practice--desktop .customer-practice-tools {
+  margin: 0;
+}
+
+.customer-practice--desktop .customer-practice-tools button {
+  min-height: 32px;
+  padding: 5px 10px;
+}
+
+.customer-practice--desktop .customer-phone {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border: 1px solid #cbd9d2;
+  border-radius: 9px;
+}
+
+.customer-practice--desktop .customer-head {
+  padding: 12px;
+  color: #233b31;
+}
+
+.customer-practice--desktop .customer-chat {
+  height: clamp(190px, calc(100dvh - 410px), 320px);
+  overscroll-behavior-y: contain;
+  background: #dceaf0;
+}
+
+.customer-practice--desktop .customer-practice-empty {
+  align-self: center;
+  max-width: 210px;
+  margin: auto 0;
+  color: #435d59;
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.customer-practice--desktop .customer-input input {
+  min-height: 34px;
+  border-color: #b6c5bc;
+  font-size: 13px;
+}
+
+.customer-practice--desktop .customer-input button {
+  flex: 0 0 auto;
+  padding: 0 11px;
+  background: #187d48;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.customer-practice--desktop .customer-input button:disabled {
+  background: #e4ebe6;
+  color: #5e6b62;
+}
+
+.customer-practice--desktop :is(button, input, select):focus-visible {
+  outline: 2px solid #26754e;
+  outline-offset: 2px;
+}
+
+.customer-practice--desktop .customer-asset-panel {
+  min-width: 0;
+  max-height: clamp(380px, calc(100dvh - 195px), 560px);
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  background: #fff;
+}
+
+.customer-practice--desktop > [role='status'] {
+  margin: 0;
+}

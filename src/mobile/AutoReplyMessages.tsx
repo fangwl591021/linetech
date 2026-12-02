@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import {
   ChevronDown, ChevronUp, Film, GalleryHorizontalEnd, Image as ImageIcon, MessageSquarePlus,
   Mic, PlaySquare, Plus, Smile, Ticket, Type, X,
@@ -14,6 +14,55 @@ import './auto-reply-messages.css';
 interface AutoReplyMessagesProps {
   messages: TypedReplyMessage[];
   onChange: Dispatch<SetStateAction<TypedReplyMessage[]>>;
+  view?: 'mobile' | 'desktop';
+}
+
+interface MessageDialogProps {
+  view: NonNullable<AutoReplyMessagesProps['view']>;
+  kind: 'type' | 'preview';
+  title: string;
+  closeLabel: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+function MessageDialog({ view, kind, title, closeLabel, onClose, children }: MessageDialogProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    element.showModal();
+    return () => {
+      element.close();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [view]);
+
+  const content = <>
+    <div className="broadcast-type-sheet-head">
+      <strong>{title}</strong>
+      <button type="button" autoFocus={view === 'mobile'} aria-label={closeLabel} onClick={onClose}><X size={22} /></button>
+    </div>
+    {children}
+  </>;
+
+  if (view === 'desktop') {
+    return <dialog ref={dialog} aria-label={title} className={`auto-reply-desktop-dialog auto-reply-desktop-${kind}`}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}>
+      {content}
+    </dialog>;
+  }
+  return <div className={`broadcast-${kind}-backdrop`} onKeyDown={event => {
+    if (event.key === 'Escape') onClose();
+  }}>
+    <div className={`broadcast-${kind}-sheet`} role="dialog" aria-modal="true" aria-label={title}>
+      {content}
+    </div>
+  </div>;
 }
 
 const messageIcons = {
@@ -97,12 +146,21 @@ export function ReplyMessageContent({ message, assets, onOpenCoupon, preview = f
   }
 }
 
-export function AutoReplyMessages({ messages, onChange }: AutoReplyMessagesProps) {
+export function AutoReplyMessages({ messages, onChange, view = 'mobile' }: AutoReplyMessagesProps) {
   const assets = useAssets();
   const coupons = usableCoupons(assets);
   const [pickerIndex, setPickerIndex] = useState<number | null>(null);
   const [uploading, setUploading] = useState<string>();
   const [error, setError] = useState('');
+  const slots = useRef<HTMLOListElement>(null);
+  const selectedSlot = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (pickerIndex !== null || selectedSlot.current === null) return;
+    const row = slots.current?.children[selectedSlot.current];
+    row?.querySelector<HTMLElement>('.auto-message-content textarea, .auto-message-content input, .auto-message-content select, .training-stickers button')?.focus();
+    selectedSlot.current = null;
+  }, [pickerIndex]);
 
   function update(id: string, value: string, name?: string) {
     onChange(previous => previous.map(message => message.id === id ? { ...message, value, name } : message));
@@ -110,6 +168,7 @@ export function AutoReplyMessages({ messages, onChange }: AutoReplyMessagesProps
 
   function selectType(type: ReplyMessageType) {
     if (pickerIndex === null) return;
+    if (view === 'desktop') selectedSlot.current = pickerIndex;
     const initial = newReplyMessage(type);
     onChange(previous => {
       if (previous[pickerIndex]?.type === type) return previous;
@@ -213,9 +272,9 @@ export function AutoReplyMessages({ messages, onChange }: AutoReplyMessagesProps
   }
 
   return <>
-    <div className="auto-reply-body auto-compose">
+    <div className={`auto-reply-body auto-compose${view === 'desktop' ? ' auto-reply-desktop-compose' : ''}`}>
       {error && <p className="auto-reply-message-error" role="alert">{error}</p>}
-      <ol className="auto-reply-message-slots" aria-label="回應訊息順序">
+      <ol ref={slots} className="auto-reply-message-slots" aria-label="回應訊息順序">
         {Array.from({ length: Math.max(replyMessageLimit, messages.length) }, (_, index) => {
           const item = messages[index];
           const available = !item && index === messages.length && index < replyMessageLimit && canAdd;
@@ -241,45 +300,32 @@ export function AutoReplyMessages({ messages, onChange }: AutoReplyMessagesProps
       </ol>
     </div>
 
-    {pickerIndex !== null && <div className="broadcast-type-backdrop" onKeyDown={event => {
-      if (event.key === 'Escape') setPickerIndex(null);
-    }}>
-      <div className="broadcast-type-sheet" role="dialog" aria-modal="true" aria-label="選擇訊息類型">
-        <div className="broadcast-type-sheet-head"><strong>選擇訊息類型</strong>
-          <button type="button" autoFocus aria-label="關閉" onClick={() => setPickerIndex(null)}><X size={22} /></button>
-        </div>
-        <div className="broadcast-type-grid">
-          {replyMessageTypes.map((type, index) => {
-            const Icon = messageIcons[type];
-            return <button type="button" key={type} style={{ gridColumn: index % 2 + 1, gridRow: Math.floor(index / 2) + 1 }}
-              onClick={() => selectType(type)}>
-              <span className="broadcast-type-icon"><Icon size={26} aria-hidden="true" /></span><strong>{type}</strong>
-            </button>;
-          })}
-        </div>
+    {pickerIndex !== null && <MessageDialog view={view} kind="type" title="選擇訊息類型" closeLabel="關閉" onClose={() => setPickerIndex(null)}>
+      <div className="broadcast-type-grid">
+        {replyMessageTypes.map((type, index) => {
+          const Icon = messageIcons[type];
+          const position = view === 'mobile' ? { gridColumn: index % 2 + 1, gridRow: Math.floor(index / 2) + 1 } : undefined;
+          return <button type="button" key={type} style={position} onClick={() => selectType(type)}>
+            <span className="broadcast-type-icon"><Icon size={26} aria-hidden="true" /></span><strong>{type}</strong>
+          </button>;
+        })}
       </div>
-    </div>}
+    </MessageDialog>}
 
   </>;
 }
 
-export function AutoReplyMessagesPreview({ messages, onClose }: {
+export function AutoReplyMessagesPreview({ messages, onClose, view = 'mobile' }: {
   messages: TypedReplyMessage[];
   onClose: () => void;
+  view?: AutoReplyMessagesProps['view'];
 }) {
   const assets = useAssets();
-  return <div className="broadcast-preview-backdrop" onKeyDown={event => {
-    if (event.key === 'Escape') onClose();
-  }}>
-    <div className="broadcast-preview-sheet" role="dialog" aria-modal="true" aria-label="預覽">
-      <div className="broadcast-type-sheet-head"><strong>預覽</strong>
-        <button type="button" autoFocus aria-label="關閉預覽" onClick={onClose}><X size={22} /></button>
-      </div>
-      <div className="broadcast-preview-body auto-reply-preview-body">
-        {messages.length ? messages.map(message => <div className="broadcast-preview-chip" key={message.id}>
-          <ReplyMessageContent message={message} assets={assets} preview />
-        </div>) : <span>尚未新增訊息</span>}
-      </div>
+  return <MessageDialog view={view} kind="preview" title="預覽" closeLabel="關閉預覽" onClose={onClose}>
+    <div className="broadcast-preview-body auto-reply-preview-body">
+      {messages.length ? messages.map(message => <div className="broadcast-preview-chip" key={message.id}>
+        <ReplyMessageContent message={message} assets={assets} preview />
+      </div>) : <span>尚未新增訊息</span>}
     </div>
-  </div>;
+  </MessageDialog>;
 }

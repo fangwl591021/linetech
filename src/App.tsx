@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
 import { RichMenuLanding } from './components/RichMenuLanding';
@@ -13,6 +13,7 @@ import type { RichMenuDraft } from './domain/types';
 import { useAssets, usableCoupons } from './mobile/trainingAssets';
 
 const STORAGE_KEY = 'linetech.richmenu.v01';
+const DesktopAutoReply = lazy(() => import('./components/DesktopAutoReply'));
 
 function localDate(offsetDays = 0) {
   const d = new Date();
@@ -54,7 +55,7 @@ function loadDraft(): RichMenuDraft {
 }
 
 export default function App({ onShareCoupon }: { onShareCoupon: (couponId: string) => void }) {
-  const [module, setModule] = useState<'rich-menu'|'coupon'>('rich-menu');
+  const [module, setModule] = useState<'rich-menu'|'coupon'|'autoreply'>('rich-menu');
   const [page, setPage] = useState<'landing'|'editor'>('landing');
   const [draft, setDraft] = useState<RichMenuDraft>(() => loadDraft());
   const [templateOpen, setTemplateOpen] = useState(false);
@@ -150,7 +151,9 @@ export default function App({ onShareCoupon }: { onShareCoupon: (couponId: strin
         <Sidebar active={module} onNavigate={next => { setModule(next); setCouponId(null); }} />
         <main className="main-stage">
           <div className="oa-workspace">
-            {module === 'coupon' ? <CouponManager
+            {module === 'autoreply' ? <Suspense fallback={<p className="workspace-content" role="status">載入自動回應訊息…</p>}>
+              <DesktopAutoReply />
+            </Suspense> : module === 'coupon' ? <CouponManager
               mode="desktop"
               onBack={() => setModule('rich-menu')}
               onOpenRichMenu={() => { setPage('editor'); setModule('rich-menu'); }}
