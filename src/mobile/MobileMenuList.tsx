@@ -10,20 +10,30 @@ export interface MenuRecord extends SavedMenu {
   labels?:string[];
 }
 const KEY='linetech.mobile.menu.records.v1';
+function recoverMenuRecord(record: MenuRecord): MenuRecord[] {
+  const template = resolveMenuTemplate(record.templateId, record.customTemplate);
+  if (template) return [{ ...record, templateId: template.id, customTemplate: undefined }];
+  return record.templateId === 'generated-large' || record.templateId === 'generated-compact' ? [record] : [];
+}
 export function readMenuRecords():MenuRecord[]{
   try {
     const raw=localStorage.getItem(KEY);
-    if(raw!==null){const data=JSON.parse(raw);if(Array.isArray(data))return data.filter(x=>x&&typeof x.id==='string'&&x.config?.actions&&resolveMenuTemplate(x.templateId,x.customTemplate));}
+    if (raw !== null) {
+      const data = JSON.parse(raw);
+      if (Array.isArray(data)) {
+        return data.filter(x => x && typeof x.id === 'string' && x.config?.actions).flatMap(recoverMenuRecord);
+      }
+    }
   }catch{/* Preserve legacy fallback. */}
   const legacy=loadMenu();
-  return legacy&&resolveMenuTemplate(legacy.templateId,legacy.customTemplate)?[{...legacy,id:'legacy-menu',draft:false}]:[];
+  return legacy ? recoverMenuRecord({ ...legacy, id: 'legacy-menu', draft: false }) : [];
 }
 export function writeMenuRecords(records:MenuRecord[]):boolean{
   try{localStorage.setItem(KEY,JSON.stringify(records));return true;}catch{return false;}
 }
 export function menuState(record:MenuRecord,now=Date.now()):'current'|'scheduled'|'pending'{
   const start=new Date(record.config.start).getTime(),end=new Date(record.config.end).getTime();
-  if(record.draft||!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end<now)return 'pending';
+  if(record.draft||!resolveMenuTemplate(record.templateId,record.customTemplate)||!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end<now)return 'pending';
   return start>now?'scheduled':'current';
 }
 export function MenuStatusBar(){
@@ -43,7 +53,16 @@ export function MobileMenuList({records,tab,onTab,onCreate,onEdit,onBack,onHelp}
       </section>
       <div className="menu-tw-tabs" role="tablist" aria-label="圖文選單狀態"><button role="tab" aria-selected={tab==='scheduled'} onClick={()=>onTab('scheduled')}>已預約</button><button role="tab" aria-selected={tab==='pending'} onClick={()=>onTab('pending')}>待設定</button></div>
       <div role="tabpanel" className="menu-tw-records">
-        {!visible.length?<div className="menu-tw-list-empty">尚無圖文選單</div>:visible.map(r=><button className="menu-tw-record" key={r.id} onClick={()=>onEdit(r)}>{r.imageDataUrl&&<img src={r.imageDataUrl} alt=""/>}<span><strong>{r.config.title||'未命名圖文選單'}</strong><small>{r.draft?'本機草稿':r.config.start.replace('T',' ')+' ～ '+r.config.end.replace('T',' ')}</small></span></button>)}
+        {!visible.length ? <div className="menu-tw-list-empty">尚無圖文選單</div> : visible.map(record => {
+          const needsOfficialLayout = !resolveMenuTemplate(record.templateId, record.customTemplate);
+          return <button className="menu-tw-record" key={record.id} onClick={() => onEdit(record)}>
+            {!needsOfficialLayout && record.imageDataUrl && <img src={record.imageDataUrl} alt=""/>}
+            <span><strong>{record.config.title || '未命名圖文選單'}</strong><small>{
+              needsOfficialLayout ? '請重新套用官方版型' : record.draft ? '本機草稿' :
+                record.config.start.replace('T', ' ') + ' ～ ' + record.config.end.replace('T', ' ')
+            }</small></span>
+          </button>;
+        })}
       </div>
     </div>
     <div className="mobile-fixed-action menu-tw-create"><button onClick={onCreate}>建立</button></div>

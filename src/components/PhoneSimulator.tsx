@@ -3,7 +3,7 @@ import type { RichMenuDraft, RichMenuTemplate } from '../domain/types';
 
 interface Props {
   draft: RichMenuDraft;
-  template: RichMenuTemplate;
+  template: RichMenuTemplate | null;
   teachingMode: boolean;
   onAreaClick: (areaId: string) => void;
   messages: string[];
@@ -38,7 +38,7 @@ export function PhoneSimulator({ draft, template, teachingMode, onAreaClick, mes
             {notice && <div className="sim-notice">{notice}</div>}
           </div>
           {webView && <div className="webview-mock"><div className="webview-head"><button onClick={onCloseWebView}>×</button><strong>LINE WebView</strong></div><div className="webview-body"><div className="globe">🌐</div><strong>模擬開啟網址</strong><code>{webView}</code><p>教學模式不會真的離開目前畫面。</p></div></div>}
-          {menuOpen && <div className="rich-menu-preview" style={{ aspectRatio: template.aspectRatio }}>
+          {menuOpen && template && <div className="rich-menu-preview" style={{ aspectRatio: template.aspectRatio }}>
             {draft.imageDataUrl ? <img src={draft.imageDataUrl} alt="Rich Menu"/> : <div className="rich-menu-placeholder">請在左側選擇圖片</div>}
             {template.areas.map(a => (
               <button

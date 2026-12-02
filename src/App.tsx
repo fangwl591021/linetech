@@ -38,7 +38,13 @@ function createInitialDraft(): RichMenuDraft {
 function loadDraft(): RichMenuDraft {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...createInitialDraft(), ...JSON.parse(raw) } : createInitialDraft();
+    const draft: RichMenuDraft = raw ? { ...createInitialDraft(), ...JSON.parse(raw) } : createInitialDraft();
+    const template = resolveMenuTemplate(draft.templateId, draft.customTemplate);
+    if (template) {
+      draft.templateId = template.id;
+      draft.customTemplate = undefined;
+    }
+    return draft;
   } catch {
     return createInitialDraft();
   }
@@ -56,7 +62,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(draft.initialDisplay === 'show');
   const [toast, setToast] = useState('');
 
-  const template = useMemo(() => resolveMenuTemplate(draft.templateId, draft.customTemplate) ?? defaultTemplate, [draft.templateId, draft.customTemplate]);
+  const template = useMemo(() => resolveMenuTemplate(draft.templateId, draft.customTemplate), [draft.templateId, draft.customTemplate]);
 
   useEffect(() => {
     setMenuOpen(draft.initialDisplay === 'show');
@@ -75,10 +81,10 @@ export default function App() {
 
   const applyTemplate = () => {
     const next = templates.find(t => t.id === pendingTemplateId);
-    if (!next) { setTemplateOpen(false); return; }
+    setTemplateOpen(false);
+    if (!next || next.id === template?.id) return;
     const nextActions = Object.fromEntries(next.areas.map(a => [a.id, draft.actions[a.id] ?? { id: a.id, type: 'none', value: '' }]));
     setDraft({ ...draft, templateId: next.id, customTemplate: undefined, generatorDesign: undefined, actions: nextActions, imageDataUrl: '', imageName: '' });
-    setTemplateOpen(false);
   };
 
   const simulateAction = (areaId: string) => {
@@ -120,7 +126,8 @@ export default function App() {
             ) : (
               <RichMenuEditor
                 draft={draft}
-                template={template}
+                template={template ?? defaultTemplate}
+                needsOfficialLayout={!template}
                 onChange={setDraft}
                 onOpenTemplate={() => { setPendingTemplateId(draft.templateId); setTemplateOpen(true); }}
                 onSave={save}

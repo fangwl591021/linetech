@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Expand, List } from 'lucide-react';
 import type { ActionType, RichMenuDraft, RichMenuTemplate } from '../domain/types';
-import { templates } from '../domain/templates';
+import { readRichMenuImage, templates } from '../domain/templates';
 import { DesktopPresetLibrary } from './DesktopPresetLibrary';
 import type { DesktopPresetResult } from './DesktopPresetLibrary';
 import { MenuGenerator } from './MenuGenerator';
@@ -10,6 +10,7 @@ import { mergeGeneratedActions, prepareGeneratorDesign, type MenuGeneratorResult
 interface Props {
   draft: RichMenuDraft;
   template: RichMenuTemplate;
+  needsOfficialLayout: boolean;
   onChange: (draft: RichMenuDraft) => void;
   onOpenTemplate: () => void;
   onSave: () => void;
@@ -24,8 +25,11 @@ const actionLabels: Record<ActionType, string> = {
   reward: '集點卡'
 };
 
-export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSave, onBack }: Props) {
+export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange, onOpenTemplate, onSave, onBack }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const latestDraft = useRef(draft);
+  const uploadVersion = useRef(0);
+  latestDraft.current = draft;
   const [imageError, setImageError] = useState('');
   const [expanded, setExpanded] = useState<string>(template.areas[0]?.id ?? 'A');
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -48,33 +52,18 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
     });
   };
 
-  const chooseImage = (file?: File) => {
-    if (!file) return;
+  const chooseImage = async (file?: File) => {
+    if (!file || needsOfficialLayout) return;
+    const request = ++uploadVersion.current;
     setImageError('');
-    if (!file.type.startsWith('image/')) {
-      setImageError('請選擇圖片檔案。');
-      return;
+    const isCurrent = () => request === uploadVersion.current &&
+      latestDraft.current.templateId === draft.templateId && latestDraft.current.imageDataUrl === draft.imageDataUrl;
+    try {
+      const imageDataUrl = await readRichMenuImage(file, template.size);
+      if (isCurrent()) onChange({ ...latestDraft.current, imageDataUrl, imageName: file.name, generatorDesign: undefined });
+    } catch (error) {
+      if (isCurrent()) setImageError(error instanceof Error ? error.message : '圖片無法讀取。');
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setImageError('圖片超過 5MB，請先壓縮後再上傳。');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result);
-      const img = new Image();
-      img.onload = () => {
-        const ratio = img.width / img.height;
-        const expected = template.aspectRatio;
-        if (Math.abs(ratio - expected) > 0.05) {
-          setImageError(`圖片比例與目前版型不符。偵測到 ${img.width}×${img.height}，請使用${template.size === 'large' ? '大版型' : '小版型'}比例。`);
-          return;
-        }
-        onChange({ ...draft, imageDataUrl: dataUrl, imageName: file.name, generatorDesign: undefined });
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
   };
 
   const applyPreset = (result: DesktopPresetResult) => {
@@ -107,7 +96,7 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
     onChange({
       ...draft,
       templateId: result.template.id,
-      customTemplate: result.template,
+      customTemplate: undefined,
       generatorDesign: result.design,
       imageDataUrl: result.imageDataUrl,
       imageName: result.imageName,
@@ -138,15 +127,15 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
       </section>
 
       <section className="form-section content-section">
-        <div className="section-head"><h2>內容設定</h2><button className="btn secondary small">◉ 設計規範</button></div>
+        <div className="section-head"><h2>內容設定</h2><a className="btn secondary small" href="https://tw.linebiz.com/manual/line-official-account/oa-manager-richmenu/" target="_blank" rel="noreferrer">◉ 設計規範</a></div>
         <div className="content-layout">
           <div className="official-preview-wrap">
             <div className="preview-label">預覽 ⓘ</div>
             <div className="official-preview">
               <div className="preview-sky"><div className="preview-account"><span className="account-badge">K</span><span>Hello!</span></div></div>
               <div className="preview-menu" style={{ aspectRatio: template.aspectRatio }}>
-                {draft.imageDataUrl ? <img src={draft.imageDataUrl} alt="預覽"/> : <div className="preview-empty">請選擇版型並上傳背景圖片。</div>}
-                {template.areas.map(a => <div className="preview-area" key={a.id} style={{left:`${a.x*100}%`,top:`${a.y*100}%`,width:`${a.width*100}%`,height:`${a.height*100}%`}}>{draft.showFrame && <b>{a.id}</b>}</div>)}
+                {!needsOfficialLayout && draft.imageDataUrl ? <img src={draft.imageDataUrl} alt="預覽"/> : <div className="preview-empty">請選擇版型並上傳背景圖片。</div>}
+                {!needsOfficialLayout && template.areas.map(a => <div className="preview-area" key={a.id} style={{left:`${a.x*100}%`,top:`${a.y*100}%`,width:`${a.width*100}%`,height:`${a.height*100}%`}}>{draft.showFrame && <b>{a.id}</b>}</div>)}
               </div>
               <div className="preview-chatbar">▦ <span>{draft.chatBarTextMode === 'custom' && draft.chatBarText ? draft.chatBarText : '選單⌄'}</span></div>
             </div>
@@ -154,28 +143,36 @@ export function RichMenuEditor({ draft, template, onChange, onOpenTemplate, onSa
           </div>
 
           <div className="settings-column">
-            <div className="setting-row"><span>版型</span><button className="btn outline-green" onClick={onOpenTemplate}>{draft.templateId ? '變更' : '選擇'}</button></div>
+            <div className="setting-row"><span>版型</span><button className="btn outline-green" onClick={onOpenTemplate}>{needsOfficialLayout ? '選擇' : '變更'}</button></div>
             <div className="setting-row image-setting-row">
               <span>圖片</span>
               <div className="image-setting-control">
                 <button className="btn outline-green" onClick={() => setImageMenuOpen(v => !v)}>設定</button>
                 {imageMenuOpen && (
                   <div className="image-setting-menu">
-                    <button onClick={() => { setImageMenuOpen(false); fileRef.current?.click(); }}>上傳背景圖片</button>
+                    <button disabled={needsOfficialLayout} onClick={() => { setImageMenuOpen(false); fileRef.current?.click(); }}>上傳背景圖片</button>
                     <button onClick={() => { setImageMenuOpen(false); setImageError('「為每個區塊個別建立圖片」已納入新版官方流程；此教學模擬器將在下一階段補上完整編輯器。'); }}>為每個區塊個別建立圖片</button>
                     <button className="linetech-option" onClick={() => { setImageMenuOpen(false); setLibraryOpen(true); }}>Linetech 原創範本庫</button>
                   </div>
                 )}
               </div>
-              <input ref={fileRef} type="file" accept="image/*" hidden onChange={e=>chooseImage(e.target.files?.[0])}/>
-              {draft.imageName && <small className="file-name">{draft.imageName}</small>}
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png" hidden onChange={e => {
+                void chooseImage(e.currentTarget.files?.[0]);
+                e.currentTarget.value = '';
+              }}/>
+              {!needsOfficialLayout && draft.imageName && <small className="file-name">{draft.imageName}</small>}
             </div>
             <div className="official-flow-note">目前官方網頁版流程：圖片「設定」可上傳背景圖，或「為每個區塊個別建立圖片」。Linetech 圖庫為額外教學擴充。</div>
             <div className="linetech-desktop-extension"><button className="btn linetech-library-btn" onClick={() => {setImageMenuOpen(false);setLibraryOpen(true);}}>Linetech 原創範本庫</button><button className="btn linetech-library-btn menu-generator-launch" onClick={() => {setImageMenuOpen(false);setGeneratorOpen(true);}}>選單生成器</button><div>教學擴充・編輯圖片、文字與點擊動作後直接套用</div></div>
-            {imageError && <div className="error-box">{imageError}</div>}
+            {needsOfficialLayout && <div className="error-box" role="status">
+              這份草稿使用舊版自訂熱區。{draft.generatorDesign
+                ? '請開啟「選單生成器」，重新套用官方版型後再預覽。'
+                : '請選擇官方版型，再上傳與版型相符的圖片。'}
+            </div>}
+            {imageError && <div className="error-box" role="alert">{imageError}</div>}
             <div className="action-head"><span>動作</span><div><button className="icon-btn"><List size={17}/></button><button className="icon-btn active"><Expand size={17}/></button></div></div>
             <div className="action-list">
-              {template.areas.map(area => {
+              {!needsOfficialLayout && template.areas.map(area => {
                 const action = draft.actions[area.id] ?? { id: area.id, type: 'none' as ActionType, value: '' };
                 const isOpen = expanded === area.id;
                 return <div className="action-card" key={area.id}>

@@ -73,10 +73,11 @@ Menu Atelier 選單生成器已直接整合進電腦版與手機版教學擴充�
 
 - 電腦版：建立圖文選單 → 內容設定 → 教學擴充「選單生成器」。
 - 手機版：圖文選單 → 建立 → 右側教學輔助區「選單生成器」。
-- 選擇原創版型後，可編輯配色、文字、圖示、照片與自訂熱區。
-- 按「套用到教學模擬器」，會同步帶入 2500px 圖片、精確熱區、文字／網址動作、選單列文字及預設展開設定。
+- 選擇 [LINE OA 管理後台的 12 種版型](https://tw.linebiz.com/manual/line-official-account/oa-manager-richmenu/)，可編輯配色、文字、圖示與照片。點擊區隨版型固定。
+- 按「套用到教學模擬器」，會同步帶入 2500 × 1686 px 或 2500 × 843 px 圖片、官方版型、文字／網址動作、選單列文字及預設展開設定。
 - 儲存模擬器草稿後，重新整理仍保留設計；再次開啟生成器可繼續編輯。
-- 保留生成器的 PNG／JPG、LINE 動作 JSON 與可編輯草稿下載功能。
+- 可下載 1 MB 以內的 PNG／JPG。使用 LINE OA 管理後台時，選相同版型後上傳，再依 A～F 設定動作。LINE 動作 JSON 供使用 Messaging API 時另行下載。
+- 舊版自訂熱區草稿可開啟生成器重新套用。舊「左 1、右 3」會移成「上 1、下 3」，保留按鈕內容。
 
 生成器來自既有 Apps Script 專案的獨立 HTML，存放於 `public/menu-generator.html`，以同源訊息橋接接入共用視窗。照片與設計僅在瀏覽器處理；套用與測試不會呼叫 LINE API。取消視窗不會更動模擬器選單，生成器另有自己的本機自動草稿。
 
@@ -122,7 +123,7 @@ npm run deploy
 - `src/Root.tsx`：電腦版 / 手機版教學模式切換
 - `public/menu-generator.html`：既有 Menu Atelier 編輯器及套用橋接
 - `src/components/MenuGenerator.tsx`：共用生成器視窗
-- `src/domain/menuGenerator.ts`：圖片、動作與自訂熱區驗證及轉換
+- `src/domain/menuGenerator.ts`：官方版型、圖片與動作驗證及舊草稿轉換
 - `src/mobile.css`：手機版與教學輔助區樣式
 - `src/mobile-library.css`：Linetech 原創範本庫與編輯器樣式
 

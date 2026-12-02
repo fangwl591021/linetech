@@ -1,4 +1,5 @@
-import { templates } from '../domain/templates';
+import { getTemplateImageSize, templates } from '../domain/templates';
+import type { RichMenuTemplate } from '../domain/types';
 
 export type PresetSize = 'large' | 'compact';
 
@@ -22,6 +23,32 @@ export interface RichMenuPreset {
 }
 
 const toDataUrl = (svg: string) => `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+const designWidth = 1200;
+const designHeight = (size: PresetSize) => size === 'large' ? 810 : 405;
+
+function presetCanvas(size: PresetSize, background: string, artwork: string) {
+  const height = designHeight(size);
+  const image = getTemplateImageSize(size);
+  return toDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" width="${image.width}" height="${image.height}" viewBox="0 0 ${designWidth} ${height}" preserveAspectRatio="none">
+  <rect width="${designWidth}" height="${height}" fill="${background}"/>
+  ${artwork}
+</svg>`);
+}
+
+function designAreas(template: RichMenuTemplate) {
+  const height = designHeight(template.size);
+  return template.areas.map(area => ({
+    x: area.x * designWidth,
+    y: area.y * height,
+    width: area.width * designWidth,
+    height: area.height * height
+  }));
+}
+
+const sixAreas = designAreas(templates.find(template => template.id === 'large-6')!);
+const fourAreas = designAreas(templates.find(template => template.id === 'large-4')!);
+const compactAreas = designAreas(templates.find(template => template.id === 'compact-3')!);
 const XML_ENTITIES: Record<string, string> = {
   '<': '&lt;',
   '>': '&gt;',
@@ -47,77 +74,53 @@ function largeSix(colors: [string, string, string], title: string, labels: strin
   const [primary, secondary, accent] = colors;
   const safeTitle = safeText(title, '我的品牌', 16);
   const safeLabels = labels.map(label => safeText(label, '未命名', 10));
-  const cellW = 400;
-  const cellH = 404.5;
-
-  return toDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="809" viewBox="0 0 1200 809">
+  return presetCanvas('large', secondary, `
   <defs><filter id="shadow"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-opacity="0.12"/></filter></defs>
-  <rect width="1200" height="809" fill="${secondary}"/>
-  ${safeLabels.map((label, index) => {
-    const col = index % 3;
-    const row = Math.floor(index / 3);
-    const x = col * cellW;
-    const y = row * cellH;
-    const cx = x + cellW / 2;
-    const cy = y + cellH / 2;
+  ${sixAreas.map(({ x, y, width, height }, index) => {
+    const cx = x + width / 2;
+    const cy = y + height / 2;
     const brand = index === 0 ? `<text x="${x + 28}" y="${y + 42}" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="${primary}">${safeTitle}</text>` : '';
     return `
-      <rect x="${x + 7}" y="${y + 7}" width="386" height="390.5" rx="18" fill="#fff" stroke="${accent}" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="${x + 7}" y="${y + 7}" width="${width - 14}" height="${height - 14}" rx="18" fill="#fff" stroke="${accent}" stroke-width="2" filter="url(#shadow)"/>
       ${brand}
       <circle cx="${cx}" cy="${cy - 42}" r="42" fill="${accent}" opacity="0.18"/>
       <circle cx="${cx}" cy="${cy - 42}" r="15" fill="${primary}" opacity="0.92"/>
-      <text x="${cx}" y="${cy + 52}" text-anchor="middle" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#283033">${label}</text>
+      <text x="${cx}" y="${cy + 52}" text-anchor="middle" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#283033">${safeLabels[index]}</text>
       <text x="${cx}" y="${cy + 86}" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" fill="#7b8388">點擊查看</text>`;
-  }).join('')}
-</svg>`);
+  }).join('')}`);
 }
 
 function largeFour(colors: [string, string, string], title: string, labels: string[]) {
   const [primary, secondary, accent] = colors;
   const safeTitle = safeText(title, '我的品牌', 16);
   const safeLabels = labels.map(label => safeText(label, '未命名', 10));
-  const cellW = 600;
-  const cellH = 404.5;
-
-  return toDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="809" viewBox="0 0 1200 809">
+  return presetCanvas('large', secondary, `
   <defs><filter id="shadow"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-opacity="0.10"/></filter></defs>
-  <rect width="1200" height="809" fill="${secondary}"/>
-  ${safeLabels.map((label, index) => {
-    const col = index % 2;
-    const row = Math.floor(index / 2);
-    const x = col * cellW;
-    const y = row * cellH;
+  ${fourAreas.map(({ x, y, width, height }, index) => {
     const brand = index === 0 ? `<text x="${x + 38}" y="${y + 48}" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="${primary}">${safeTitle}</text>` : '';
     return `
-      <rect x="${x + 10}" y="${y + 10}" width="580" height="384.5" rx="20" fill="#fff" stroke="${accent}" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="${x + 10}" y="${y + 10}" width="${width - 20}" height="${height - 20}" rx="20" fill="#fff" stroke="${accent}" stroke-width="2" filter="url(#shadow)"/>
       ${brand}
       <rect x="${x + 54}" y="${y + 122}" width="82" height="82" rx="23" fill="${accent}" opacity="0.20"/>
       <circle cx="${x + 95}" cy="${y + 163}" r="15" fill="${primary}" opacity="0.92"/>
-      <text x="${x + 166}" y="${y + 160}" font-family="Arial, sans-serif" font-size="35" font-weight="700" fill="#252b2f">${label}</text>
+      <text x="${x + 166}" y="${y + 160}" font-family="Arial, sans-serif" font-size="35" font-weight="700" fill="#252b2f">${safeLabels[index]}</text>
       <text x="${x + 166}" y="${y + 203}" font-family="Arial, sans-serif" font-size="19" fill="#7b8388">立即查看服務內容</text>`;
-  }).join('')}
-</svg>`);
+  }).join('')}`);
 }
 
 function compactThree(colors: [string, string, string], title: string, labels: string[]) {
   const [primary, secondary, accent] = colors;
   const safeTitle = safeText(title, '我的品牌', 14);
   const safeLabels = labels.map(label => safeText(label, '未命名', 9));
-  return toDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="405" viewBox="0 0 1200 405">
-  <rect width="1200" height="405" fill="${secondary}"/>
-  ${safeLabels.map((label, index) => {
-    const x = index * 400;
+  return presetCanvas('compact', secondary, compactAreas.map(({ x, y, width, height }, index) => {
+    const cx = x + width / 2;
     return `
-      <rect x="${x + 8}" y="8" width="384" height="389" rx="18" fill="#fff" stroke="${accent}" stroke-width="2"/>
-      ${index === 0 ? `<text x="${x + 24}" y="42" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="${primary}">${safeTitle}</text>` : ''}
-      <circle cx="${x + 200}" cy="145" r="52" fill="${primary}" opacity="0.13"/>
-      <text x="${x + 200}" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="${primary}">${index + 1}</text>
-      <text x="${x + 200}" y="250" text-anchor="middle" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#262d31">${label}</text>`;
-  }).join('')}
-</svg>`);
+      <rect x="${x + 8}" y="${y + 8}" width="${width - 16}" height="${height - 16}" rx="18" fill="#fff" stroke="${accent}" stroke-width="2"/>
+      ${index === 0 ? `<text x="${x + 24}" y="${y + 42}" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="${primary}">${safeTitle}</text>` : ''}
+      <circle cx="${cx}" cy="${y + 145}" r="52" fill="${primary}" opacity="0.13"/>
+      <text x="${cx}" y="${y + 160}" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="${primary}">${index + 1}</text>
+      <text x="${cx}" y="${y + 250}" text-anchor="middle" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#262d31">${safeLabels[index]}</text>`;
+  }).join(''));
 }
 
 function genericLayout(colors: [string, string, string], title: string, labels: string[], templateId: string) {
@@ -126,17 +129,7 @@ function genericLayout(colors: [string, string, string], title: string, labels: 
   const [primary, secondary, accent] = colors;
   const safeTitle = safeText(title, '我的品牌', 16);
   const safeLabels = template.areas.map((_, index) => safeText(labels[index] ?? `功能${index + 1}`, `功能${index + 1}`, 10));
-  const width = 1200;
-  const height = template.size === 'large' ? 809 : 405;
-
-  return toDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect width="${width}" height="${height}" fill="${secondary}"/>
-  ${template.areas.map((area, index) => {
-    const x = area.x * width;
-    const y = area.y * height;
-    const w = area.width * width;
-    const h = area.height * height;
+  return presetCanvas(template.size, secondary, designAreas(template).map(({ x, y, width: w, height: h }, index) => {
     const pad = Math.max(5, Math.min(12, Math.min(w, h) * 0.025));
     const cx = x + w / 2;
     const cy = y + h / 2;
@@ -149,8 +142,7 @@ function genericLayout(colors: [string, string, string], title: string, labels: 
       <circle cx="${cx}" cy="${cy - circle * 0.55}" r="${circle}" fill="${accent}" opacity="0.18"/>
       <text x="${cx}" y="${cy - circle * 0.25}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${Math.max(20, circle * 0.72)}" font-weight="700" fill="${primary}">${index + 1}</text>
       <text x="${cx}" y="${cy + circle * 1.15}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${labelSize}" font-weight="700" fill="#283033">${safeLabels[index]}</text>`;
-  }).join('')}
-</svg>`);
+  }).join(''));
 }
 
 const curatedPresets: RichMenuPreset[] = [
@@ -251,3 +243,43 @@ export function renderPresetImage(
 }
 
 export const presetIndustries = ['全部', ...Array.from(new Set(richMenuPresets.map(item => item.industry)))];
+
+export async function rasterizePresetImage(svg: string, size: PresetSize): Promise<string> {
+  const image = new Image();
+  image.src = svg;
+  try {
+    await image.decode();
+  } catch {
+    throw new Error('選單範本無法讀取，請再試一次。');
+  }
+
+  const { width, height } = getTemplateImageSize(size);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('瀏覽器無法產生選單圖片。');
+  context.drawImage(image, 0, 0, width, height);
+
+  const encodeImage = (type: 'image/png' | 'image/jpeg', quality?: number) => new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob?.type === type) resolve(blob);
+      else reject(new Error('選單圖片轉換失敗，請再試一次。'));
+    }, type, quality);
+  });
+
+  const limit = 1_000_000;
+  let output = await encodeImage('image/png');
+  for (const quality of [0.9, 0.75, 0.6, 0.45]) {
+    if (output.size <= limit) break;
+    output = await encodeImage('image/jpeg', quality);
+  }
+  if (output.size > limit) throw new Error('選單圖片超過 1 MB，請調整範本後再試。');
+
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('選單圖片讀取失敗，請再試一次。'));
+    reader.readAsDataURL(output);
+  });
+}

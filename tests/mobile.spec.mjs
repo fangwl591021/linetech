@@ -303,6 +303,28 @@ test('rich menu accepts official alternative dimensions and preserves the image 
   await expect(page.locator('.mobile-next-area button')).toBeEnabled();
 });
 
+test('desktop rich menu checks the official dimensions, format and file size on upload', async ({ page }) => {
+  await page.getByRole('button', { name: '電腦版', exact: true }).click();
+  await page.getByRole('button', { name: '建立圖文選單', exact: true }).click();
+  const input = page.locator('.image-setting-row input[type=file]');
+  const png = async height => Buffer.from(await page.evaluate(height => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = height;
+    return canvas.toDataURL('image/png').split(',')[1];
+  }, height), 'base64');
+  const validImage = await png(810);
+  await input.setInputFiles({ name: '1200x809.png', mimeType: 'image/png', buffer: await png(809) });
+  await expect(page.getByRole('alert')).toContainText('圖片尺寸不符');
+  await input.setInputFiles({ name: 'over-limit.png', mimeType: 'image/png', buffer: Buffer.alloc(1_000_001) });
+  await expect(page.getByRole('alert')).toContainText('1 MB');
+  await input.setInputFiles({ name: 'wrong-format.png', mimeType: 'image/png', buffer: Buffer.from('<svg/>') });
+  await expect(page.getByRole('alert')).toContainText('檔案內容');
+  await input.setInputFiles({ name: '1200x810.png', mimeType: 'image/png', buffer: validImage });
+  await expect(page.locator('.file-name')).toHaveText('1200x810.png');
+  await expect(page.locator('.preview-menu img')).toBeVisible();
+});
+
 test('desktop rich menu retains direct original library and opens it cleanly again',async({page})=>{
   await page.getByRole('button',{name:'電腦版',exact:true}).click();
   await page.getByRole('button',{name:'建立圖文選單',exact:true}).click();
@@ -313,7 +335,11 @@ test('desktop rich menu retains direct original library and opens it cleanly aga
   await page.locator('.desktop-editor-form section').first().locator('input').fill('桌面回歸測試');
   await page.getByRole('button',{name:'套用到圖文選單',exact:true}).click();
   await expect(page.locator('.file-name')).toContainText('桌面回歸測試');
-  await expect(page.locator('.preview-menu img')).toBeVisible();
+  const appliedImage = page.locator('.preview-menu img');
+  await expect(appliedImage).toHaveAttribute('src', /^data:image\/(png|jpeg);base64,/);
+  await expect.poll(() => appliedImage.evaluate(image => [image.naturalWidth, image.naturalHeight])).toEqual([2500, 1686]);
+  const dataUrl = await appliedImage.getAttribute('src');
+  expect(Buffer.from(dataUrl.split(',')[1], 'base64').length).toBeLessThanOrEqual(1_000_000);
   await page.getByRole('button',{name:'Linetech 原創範本庫',exact:true}).click();
   await expect(page.locator('.desktop-preset-card')).toHaveCount(18);
 });

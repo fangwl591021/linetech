@@ -4,6 +4,19 @@ import { readFile } from 'node:fs/promises';
 const frameTitle = 'Menu Atelier 選單設計工作區';
 const generatorFrame = page => page.frameLocator(`iframe[title="${frameTitle}"]`);
 const generatorDialog = page => page.getByRole('dialog', { name: '選單生成器', exact: true });
+const bakery = '日常・手作烘焙';
+const bakeryActions = ['今日出爐', '預訂甜點', '節慶禮盒', '取貨資訊'];
+const topOneBottomThree = [
+  [0, 0, 100, 50],
+  [0, 50, 100 / 3, 50],
+  [100 / 3, 50, 100 / 3, 50],
+  [200 / 3, 50, 100 / 3, 50],
+];
+const compactThree = [
+  [0, 0, 100 / 3, 100],
+  [100 / 3, 0, 100 / 3, 100],
+  [200 / 3, 0, 100 / 3, 100],
+];
 
 async function desktopEditor(page) {
   await page.goto('/');
@@ -32,10 +45,15 @@ async function openGenerator(page, templateName) {
   return frame;
 }
 
-async function changeGeometry(frame, values) {
-  for (const [key, value] of Object.entries(values)) {
-    await frame.locator(`#area_${key}`).fill(String(value));
-    await frame.locator(`#area_${key}`).press('Tab');
+async function expectHotspots(hotspots, positions) {
+  await expect(hotspots).toHaveCount(positions.length);
+  const actual = await hotspots.evaluateAll(elements => elements.map(({ style }) =>
+    [style.left, style.top, style.width, style.height].map(Number.parseFloat)
+  ));
+  for (const [index, position] of positions.entries()) {
+    for (const [coordinate, value] of position.entries()) {
+      expect(actual[index][coordinate]).toBeCloseTo(value, 1);
+    }
   }
 }
 
@@ -49,18 +67,21 @@ async function expectImageDimensions(image, width, height) {
   await expect.poll(() => image.evaluate(element => [element.naturalWidth, element.naturalHeight])).toEqual([width, height]);
 }
 
-test('desktop applies edited image, custom coordinates and both actions, then restores its editable design', async ({ page }) => {
+test('the bakery example renders and applies the official top-one bottom-three desktop layout', async ({ page }) => {
   await desktopEditor(page);
-  const frame = await openGenerator(page);
+  const frame = await openGenerator(page, bakery);
   const coversSwitcher = await page.locator('.teaching-mode-switcher').evaluate(element => {
     const box = element.getBoundingClientRect();
     return Boolean(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('.menu-generator-overlay'));
   });
   expect(coversSwitcher).toBe(true);
+  await expect(frame.locator('#layoutButtons .layout-btn.selected')).toHaveAttribute('data-layout', 'large-4-top');
+  await expect(frame.locator('#itemLabel')).toHaveValue(bakeryActions[0]);
+  await expectHotspots(frame.locator('#hitLayer .hit'), topOneBottomThree);
+  await expect(frame.locator('#drawArea, #area_x, #deleteItem')).toHaveCount(0);
   await frame.locator('#projectName').fill('整合測試選單');
   await frame.locator('#itemLabel').fill('預約測試');
   await frame.locator('#actionValue').fill('我要預約整合測試');
-  await changeGeometry(frame, { width: 800, x: 20, height: 800 });
   await frame.locator('#chatBarText').fill('服務選單');
   await frame.locator('.item-tab').nth(1).click();
   await frame.locator('#itemLabel').fill('查看網站');
@@ -68,12 +89,21 @@ test('desktop applies edited image, custom coordinates and both actions, then re
   await frame.locator('#actionValue').fill('https://example.com/menu-test');
   await applyGenerator(page, frame);
 
-  await expectImageDimensions(page.locator('.preview-menu img'), 2500, 1686);
+  const image = page.locator('.preview-menu img');
+  await expectImageDimensions(image, 2500, 1686);
+  const pixels = await image.evaluate(element => {
+    const canvas = document.createElement('canvas');
+    canvas.width = element.naturalWidth;
+    canvas.height = element.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(element, 0, 0);
+    return [[2300, 80], [100, 1610], [1000, 1610], [2400, 1610]]
+      .map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3));
+  });
+  expect(pixels).toEqual([[167, 97, 55], [255, 251, 243], [255, 251, 243], [255, 251, 243]]);
   await expect(page.locator('.file-name')).toContainText('整合測試選單');
   await expect(page.locator('.chatbar strong')).toHaveText('服務選單');
-  await expect(page.locator('.rich-menu-preview .hotspot')).toHaveCount(6);
-  const geometry = await page.locator('.rich-menu-preview .hotspot').first().evaluate(element => ({ left: element.style.left, width: element.style.width }));
-  expect(geometry).toEqual({ left: '0.8%', width: '32%' });
+  await expectHotspots(page.locator('.rich-menu-preview .hotspot'), topOneBottomThree);
   await page.locator('.rich-menu-preview .hotspot').first().click();
   await expect(page.locator('.user-bubble')).toHaveText('我要預約整合測試');
   await page.locator('.rich-menu-preview .hotspot').nth(1).click();
@@ -90,8 +120,8 @@ test('desktop applies edited image, custom coordinates and both actions, then re
   const restored = generatorFrame(page);
   await expect(restored.locator('#projectName')).toHaveValue('整合測試選單');
   await expect(restored.locator('#itemLabel')).toHaveValue('預約測試');
-  await expect(restored.locator('#area_x')).toHaveValue('20');
-  await expect(restored.locator('#area_width')).toHaveValue('800');
+  await expect(restored.locator('#layoutButtons .layout-btn.selected')).toHaveAttribute('data-layout', 'large-4-top');
+  await expectHotspots(restored.locator('#hitLayer .hit'), topOneBottomThree);
   await expect(restored.locator('#chatBarText')).toHaveValue('服務選單');
 });
 
@@ -164,47 +194,93 @@ test('desktop visual edits retain a coupon action but selecting another design r
   await expect(page.locator('.user-bubble')).toHaveText('查看菜單');
 });
 
-test('opening the desktop layout chooser without selecting another layout preserves the generated menu', async ({ page }) => {
+test('applying the same official desktop layout preserves the generated image and actions', async ({ page }) => {
   await desktopEditor(page);
-  const frame = await openGenerator(page);
-  await changeGeometry(frame, { width: 800, x: 20 });
+  const frame = await openGenerator(page, bakery);
   await applyGenerator(page, frame);
   const previousImage = await page.locator('.preview-menu img').getAttribute('src');
   await page.locator('.setting-row').first().getByRole('button', { name: '變更', exact: true }).click();
   await expect(page.locator('.template-modal')).toBeVisible();
-  await expect(page.locator('.template-modal .template-card.selected')).toHaveCount(0);
-  const apply = page.locator('.template-modal').getByRole('button', { name: '套用', exact: true });
-  await expect(apply).toBeDisabled();
-  await page.locator('.template-modal').getByRole('button', { name: '取消', exact: true }).click();
+  await expect(page.locator('.template-modal .template-card.selected')).toHaveText('大・上1下3');
+  await page.locator('.template-modal').getByRole('button', { name: '套用', exact: true }).click();
   await expect(page.locator('.template-modal')).toHaveCount(0);
   await expect(page.locator('.preview-menu img')).toHaveAttribute('src', previousImage);
-  expect(await page.locator('.rich-menu-preview .hotspot').first().evaluate(element => element.style.left)).toBe('0.8%');
+  await expectHotspots(page.locator('.rich-menu-preview .hotspot'), topOneBottomThree);
   await page.getByRole('button', { name: '選單生成器', exact: true }).click();
-  await expect(generatorFrame(page).locator('#area_x')).toHaveValue('20');
+  await expect(generatorFrame(page).locator('#actionValue')).toHaveValue(bakeryActions[0]);
 });
 
-test('overlapping areas block apply until corrected', async ({ page }) => {
+test('a legacy bakery draft is reapplied using official geometry without losing its actions', async ({ page }) => {
+  await desktopEditor(page);
+  await applyGenerator(page, await openGenerator(page, bakery));
+  await page.locator('.editor-toolbar').getByRole('button', { name: '儲存草稿', exact: true }).click();
+  await expect(page.locator('.toast')).toHaveText('已儲存於本機瀏覽器');
+  await page.evaluate(() => {
+    const key = 'linetech.richmenu.v01';
+    const draft = JSON.parse(localStorage.getItem(key));
+    const oldAreas = [
+      { x: 0, y: 0, width: 1250, height: 1686 },
+      ...[0, 562, 1124].map(y => ({ x: 1250, y, width: 1250, height: 562 })),
+    ];
+    draft.templateId = 'generated-large';
+    draft.customTemplate = {
+      id: 'generated-large',
+      label: '生成器・4格',
+      size: 'large',
+      aspectRatio: 2500 / 1686,
+      areas: oldAreas.map((area, index) => ({
+        id: 'ABCD'[index],
+        x: area.x / 2500,
+        y: area.y / 1686,
+        width: area.width / 2500,
+        height: area.height / 1686,
+      })),
+    };
+    Object.assign(draft.generatorDesign, { schemaVersion: 2, layout: 'hero', areas: oldAreas });
+    delete draft.generatorDesign.templateId;
+    localStorage.setItem(key, JSON.stringify(draft));
+  });
+
+  await page.reload();
+  await page.getByRole('button', { name: '建立圖文選單', exact: true }).click();
+  await expect(page.locator('.preview-menu img')).toHaveCount(0);
+  await expect(page.getByText(/重新套用/)).toBeVisible();
+  await page.getByRole('button', { name: '選單生成器', exact: true }).click();
+  const migrated = generatorFrame(page);
+  await expect(migrated.locator('#layoutButtons .layout-btn.selected')).toHaveAttribute('data-layout', 'large-4-top');
+  await expect(migrated.locator('#toast')).toContainText('已將舊草稿調整為 LINE OA 官方版型');
+  await applyGenerator(page, migrated);
+
+  await expectImageDimensions(page.locator('.preview-menu img'), 2500, 1686);
+  const hotspots = page.locator('.rich-menu-preview .hotspot');
+  await expectHotspots(hotspots, topOneBottomThree);
+  for (const index of bakeryActions.keys()) await hotspots.nth(index).click();
+  await expect(page.locator('.user-bubble')).toHaveText(bakeryActions);
+});
+
+test('the layout picker offers seven large and five compact LINE OA presets', async ({ page }) => {
   await desktopEditor(page);
   const frame = await openGenerator(page);
-  await changeGeometry(frame, { width: 1000 });
-  await expect(frame.locator('#validationNotice')).toContainText('重疊');
-  await frame.locator('#applyToSimulator').click();
-  await expect(frame.locator('#toast')).toContainText('重疊');
-  await expect(generatorDialog(page)).toBeVisible();
-  await expect(page.locator('.preview-menu img')).toHaveCount(0);
-  await changeGeometry(frame, { width: 833 });
-  await applyGenerator(page, frame);
-  await expectImageDimensions(page.locator('.preview-menu img'), 2500, 1686);
+  const layoutButtons = frame.locator('#layoutButtons .layout-btn:visible');
+  await expect(layoutButtons).toHaveCount(7);
+  expect(await layoutButtons.evaluateAll(buttons => buttons.map(button => button.dataset.layout).sort())).toEqual([
+    'large-1', 'large-2-horizontal', 'large-2-vertical', 'large-3-side', 'large-4', 'large-4-top', 'large-6',
+  ]);
+  await frame.locator('#size').selectOption('small');
+  await frame.locator('#doConfirm').click();
+  await expect(layoutButtons).toHaveCount(5);
+  expect(await layoutButtons.evaluateAll(buttons => buttons.map(button => button.dataset.layout).sort())).toEqual([
+    'compact-1', 'compact-2', 'compact-3', 'compact-left', 'compact-right',
+  ]);
 });
 
-test('mobile applies a small menu with labels and actions and preserves custom geometry in its draft', async ({ page }) => {
+test('mobile applies and restores the official three-cell compact layout with labels and actions', async ({ page }) => {
   await mobileEditor(page);
   const frame = await openGenerator(page, '暮光・餐酒小館');
   await frame.locator('#projectName').fill('手機生成草稿');
   await frame.locator('#itemLabel').fill('手機預約');
   await frame.locator('#actionValue').fill('手機預約測試');
   await frame.locator('#chatBarText').fill('手機服務');
-  await changeGeometry(frame, { width: 780, x: 20, height: 800 });
   await frame.locator('.item-tab').nth(1).click();
   await frame.locator('#itemLabel').fill('電話預約');
   await frame.locator('#actionType').selectOption('uri');
@@ -234,16 +310,74 @@ test('mobile applies a small menu with labels and actions and preserves custom g
   await page.locator('.menu-tw-record').click();
   await expectImageDimensions(page.locator('.mobile-selected-preview img'), 2500, 843);
   await expect(page.locator('.linetech-label-summary')).toContainText('手機預約');
-  const geometry = await page.locator('.mobile-area-label').first().evaluate(element => ({ left: element.style.left, width: element.style.width }));
-  expect(geometry).toEqual({ left: '0.8%', width: '31.2%' });
+  await expectHotspots(page.locator('.mobile-area-label'), compactThree);
   await page.getByRole('button', { name: '選單生成器', exact: true }).click();
   await expect(generatorFrame(page).locator('#projectName')).toHaveValue('手機生成草稿');
   await expect(generatorFrame(page).locator('#itemLabel')).toHaveValue('手機預約');
-  await expect(generatorFrame(page).locator('#area_x')).toHaveValue('20');
-  await expect(generatorFrame(page).locator('#area_width')).toHaveValue('780');
+  await expect(generatorFrame(page).locator('#layoutButtons .layout-btn.selected')).toHaveAttribute('data-layout', 'compact-3');
   await page.getByRole('button', { name: '關閉選單生成器', exact: true }).click();
   await page.locator('.mobile-next-area button').click();
   await expect(actions.nth(1).locator('input').nth(1)).toHaveValue('電話預約');
+});
+
+test('a previously active mobile draft with legacy custom areas waits for an official layout', async ({ page }) => {
+  await mobileEditor(page);
+  await applyGenerator(page, await openGenerator(page, '暮光・餐酒小館'));
+  await page.getByRole('button', { name: '儲存本機教學草稿', exact: true }).click();
+  await expect(page.locator('.menu-tw-record')).toHaveCount(1);
+  await page.evaluate(() => {
+    const key = 'linetech.mobile.menu.records.v1';
+    const [record] = JSON.parse(localStorage.getItem(key));
+    const oldAreas = [
+      { x: 0, y: 0, width: 1000, height: 843 },
+      { x: 1000, y: 0, width: 500, height: 843 },
+      { x: 1500, y: 0, width: 1000, height: 843 },
+    ];
+    record.templateId = 'generated-compact';
+    record.customTemplate = {
+      id: 'generated-compact',
+      label: '生成器・3格',
+      size: 'compact',
+      aspectRatio: 2500 / 843,
+      areas: oldAreas.map((area, index) => ({
+        id: 'ABC'[index],
+        x: area.x / 2500,
+        y: area.y / 843,
+        width: area.width / 2500,
+        height: area.height / 843,
+      })),
+    };
+    record.draft = false;
+    const today = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    Object.assign(record.config, {
+      title: '舊版餐酒小館',
+      start: new Date(today - day).toISOString(),
+      end: new Date(today + day).toISOString(),
+    });
+    Object.assign(record.generatorDesign, { schemaVersion: 2, layout: 'three', areas: oldAreas });
+    localStorage.setItem(key, JSON.stringify([record]));
+  });
+
+  await page.reload();
+  await page.locator('.mobile-home-grid > button').nth(9).click();
+  await expect(page.locator('.menu-tw-current')).toContainText('未顯示選單');
+  await page.getByRole('tab', { name: '待設定', exact: true }).click();
+  const pending = page.locator('.menu-tw-record');
+  await expect(pending).toContainText('舊版餐酒小館');
+  await expect(pending).toContainText('請重新套用官方版型');
+  await expect(pending.locator('img')).toHaveCount(0);
+  await pending.click();
+  await expect(page.locator('.mobile-selected-preview img')).toHaveCount(0);
+  await expect(page.locator('.mobile-next-area button')).toBeDisabled();
+
+  await page.getByRole('button', { name: '選單生成器', exact: true }).click();
+  const migrated = generatorFrame(page);
+  await expect(migrated.locator('#layoutButtons .layout-btn.selected')).toHaveAttribute('data-layout', 'compact-3');
+  await applyGenerator(page, migrated);
+  await expectImageDimensions(page.locator('.mobile-selected-preview img'), 2500, 843);
+  await expectHotspots(page.locator('.mobile-area-label'), compactThree);
+  await expect(page.locator('.mobile-next-area button')).toBeEnabled();
 });
 
 test('mobile action and chat-bar edits survive a later generator visual change', async ({ page }) => {

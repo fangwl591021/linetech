@@ -22,7 +22,7 @@ import {
   UserPlus,
   X
 } from 'lucide-react';
-import { templates } from '../domain/templates';
+import { readRichMenuImage, templates } from '../domain/templates';
 import type { RichMenuTemplate } from '../domain/types';
 import { mergeGeneratedActions, prepareGeneratorDesign, resolveMenuTemplate, type MenuGeneratorResult } from '../domain/menuGenerator';
 import { MenuGenerator } from '../components/MenuGenerator';
@@ -118,6 +118,7 @@ export function MobileRichMenuSimulator() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const uploadVersion = useRef(0);
   const preparedGeneratorDesign = useMemo(() => generatorOpen ? prepareGeneratorDesign(
     generatorDesign, menuConfig.actions, menuConfig.barText, menuConfig.show ? 'show' : 'hide'
   ) : undefined, [generatorOpen, generatorDesign, menuConfig.actions, menuConfig.barText, menuConfig.show]);
@@ -170,10 +171,11 @@ export function MobileRichMenuSimulator() {
   const currentMenu=menuRecords.find(record=>menuState(record)==='current');
   const isMenuEditor=['step1','step2','step3'].includes(page);
   const shownTemplate=isMenuEditor?selectedTemplate:resolveMenuTemplate(currentMenu?.templateId,currentMenu?.customTemplate);
-  const shownImage=isMenuEditor?imageDataUrl:currentMenu?.imageDataUrl??'';
+  const shownImage = shownTemplate ? (isMenuEditor ? imageDataUrl : currentMenu?.imageDataUrl ?? '') : '';
   const shownConfig=isMenuEditor?menuConfig:currentMenu?.config??emptyMenu;
+  const needsOfficialLayout = Boolean(templateId && !selectedTemplate);
 
-  const closeMenuOverlays=()=>{setPickerOpen(false);setPresetOpen(false);setGeneratorOpen(false);setEditingPresetId(null);setPendingPresetId(null);setPendingTemplateId(null);};
+  const closeMenuOverlays=()=>{uploadVersion.current++;setPickerOpen(false);setPresetOpen(false);setGeneratorOpen(false);setEditingPresetId(null);setPendingPresetId(null);setPendingTemplateId(null);};
   const createMenu=()=>{closeMenuOverlays();setEditMenuId(null);setTemplateId(null);setCustomTemplate(undefined);setGeneratorDesign(undefined);setImageDataUrl('');setImageName('');setMenuLabels([]);setMenuConfig({...emptyMenu,actions:{}});setDone(false);setMenuError('');setMenuStatus('');setPage('step1');};
   const editMenu=(record:MenuRecord)=>{closeMenuOverlays();setEditMenuId(record.id);setTemplateId(record.templateId);setCustomTemplate(record.customTemplate);setGeneratorDesign(record.generatorDesign);setImageDataUrl(record.imageDataUrl);setImageName(record.imageName);setMenuLabels(record.labels??[]);setMenuConfig({...record.config,actions:{...record.config.actions}});setDone(false);setMenuError('');setMenuStatus('');setPage('step1');};
   const persistMenu=(draft:boolean)=>{
@@ -186,14 +188,15 @@ export function MobileRichMenuSimulator() {
   };
 
   const openPicker = () => {
-    setPendingTemplateId(templateId);
+    setPendingTemplateId(selectedTemplate?.id ?? null);
     setSizeTab(selectedTemplate?.size ?? 'compact');
     setPickerOpen(true);
   };
 
   const applyTemplate = () => {
     if (!pendingTemplateId) return;
-    if(templateId!==pendingTemplateId){
+    if(selectedTemplate?.id!==pendingTemplateId){
+      uploadVersion.current++;
       setMenuConfig(v=>({...v,actions:{}}));
       setTemplateId(pendingTemplateId);
       setCustomTemplate(undefined);
@@ -207,21 +210,21 @@ export function MobileRichMenuSimulator() {
     setPickerOpen(false);
   };
 
-  const onUpload = (file?: File) => {
+  const onUpload = async (file?: File) => {
     if (!file || !selectedTemplate) return;
+    const request = ++uploadVersion.current;
     setMenuError('');
-    if(!['image/jpeg','image/png'].includes(file.type)||file.size>10*1024*1024){setMenuError('請上傳 10MB 以下 JPG 或 PNG');return;}
-    const reader = new FileReader();
-    reader.onload = () => {
-      const url=String(reader.result??'');
-      const img=new Image();img.onload=()=>{
-        const allowed=selectedTemplate.size==='large'?[[2500,1686],[1200,810],[800,540]]:[[2500,843],[1200,405],[800,270]];
-        if(!allowed.some(([w,h])=>img.width===w&&img.height===h)){setMenuError('圖片尺寸不符，'+selectedTemplate.label+'可用：'+allowed.map(([w,h])=>w+' × '+h).join('、')+' px');return;}
-        setImageDataUrl(url);setImageName(file.name);setGeneratorDesign(undefined);setMenuLabels([]);setDone(false);
-      };img.onerror=()=>setMenuError('圖片無法讀取');img.src=url;
-    };
-    reader.onerror=()=>setMenuError('檔案讀取失敗');
-    reader.readAsDataURL(file);
+    try {
+      const url = await readRichMenuImage(file, selectedTemplate.size);
+      if (request !== uploadVersion.current) return;
+      setImageDataUrl(url);
+      setImageName(file.name);
+      setGeneratorDesign(undefined);
+      setMenuLabels([]);
+      setDone(false);
+    } catch (error) {
+      if (request === uploadVersion.current) setMenuError(error instanceof Error ? error.message : '圖片無法讀取。');
+    }
   };
 
   const openPresetLibrary = () => {
@@ -238,6 +241,7 @@ export function MobileRichMenuSimulator() {
 
   const applyEditedPreset = (result: PresetEditorResult) => {
     if (!editingPreset) return;
+    uploadVersion.current++;
     setTemplateId(editingPreset.templateId);
     setCustomTemplate(undefined);
     setGeneratorDesign(undefined);
@@ -253,8 +257,9 @@ export function MobileRichMenuSimulator() {
   };
 
   const applyGeneratedMenu = (result: MenuGeneratorResult) => {
+    uploadVersion.current++;
     setTemplateId(result.template.id);
-    setCustomTemplate(result.template);
+    setCustomTemplate(undefined);
     setGeneratorDesign(result.design);
     setImageDataUrl(result.imageDataUrl);
     setImageName(result.imageName);
@@ -277,6 +282,7 @@ export function MobileRichMenuSimulator() {
   };
 
   const reset = () => {
+    uploadVersion.current++;
     setPage('home');
     setMenuConfig({...emptyMenu,actions:{}});setMenuError('');setMenuStatus('');setMenuHelp(false);setEditMenuId(null);
     setPickerOpen(false);
@@ -402,10 +408,13 @@ export function MobileRichMenuSimulator() {
               <div className="mobile-step1-controls">
                 <button className="mobile-outline-green" onClick={openPicker}>選擇版型</button>
                 <button className="mobile-outline-green" disabled={!canUpload} onClick={() => fileRef.current?.click()}>上傳圖片</button>
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png" hidden onChange={e => onUpload(e.target.files?.[0])} />
+                <input ref={fileRef} type="file" accept="image/jpeg,image/png" hidden onChange={e => {
+                  void onUpload(e.currentTarget.files?.[0]);
+                  e.currentTarget.value = '';
+                }} />
                 <ul>
                   <li>檔案格式：JPG、JPEG、PNG</li>
-                  <li>檔案容量：10MB以下</li>
+                  <li>檔案容量：1 MB 以內</li>
                   <li>圖片尺寸（大）：2500px × 1686px</li>
                   <li>圖片尺寸（小）：2500px × 843px</li>
                 </ul>
@@ -501,8 +510,13 @@ export function MobileRichMenuSimulator() {
             {page==='menu-list'&&menuHelp&&<div className="mobile-teaching-note"><strong>目前顯示的選單</strong><span>本機教學依儲存的使用期間判斷目前顯示、已預約或待設定；待設定包含本機草稿及已過期選單。此分類為教學實作，非實機資料驗證。</span></div>}
             {page==='menu-list'&&menuStatus&&<p role="status">{menuStatus}</p>}
             {page==='step1'&&<div className="mobile-teaching-note"><strong>Linetech 原創範本・教學擴充</strong><span>可修改品牌、三種配色及每格文字，套用時同步帶入對應版型。「選擇預設圖片」在選版型後可使用，教學版以原創圖庫替代官方圖庫。實機列出 2500px 尺寸；教學版仍兼容既有 1200px、800px 尺寸。</span><button className="menu-library-shortcut" onClick={openPresetLibrary}>Linetech 原創範本庫</button></div>}
-            {page==='step1'&&<div className="mobile-teaching-note"><strong>選單生成器・教學擴充</strong><span>編輯圖片、格數、文字與網址，套用後同步帶入版型與點擊動作。</span><button className="menu-generator-shortcut" onClick={()=>setGeneratorOpen(true)}>選單生成器</button></div>}
-            {isMenuEditor&&imageName&&<div className="mobile-teaching-note"><div className="mobile-file-status">已選擇：{imageName}</div>{menuLabels.length>0&&<div className="linetech-label-summary">選單文字：{menuLabels.join('・')}</div>}<button className="menu-library-shortcut" onClick={()=>persistMenu(true)}>儲存本機教學草稿</button></div>}</>:<><h2>教學控制台</h2>
+            {page==='step1'&&<div className="mobile-teaching-note"><strong>選單生成器・教學擴充</strong><span>使用 LINE OA 官方版型編輯圖片與動作，套用後會在對應位置顯示。</span><button className="menu-generator-shortcut" onClick={()=>setGeneratorOpen(true)}>選單生成器</button></div>}
+            {page==='step1' && needsOfficialLayout && <p className="menu-practice-error" role="status">
+              這份草稿使用舊版自訂熱區。{generatorDesign
+                ? '請開啟「選單生成器」，重新套用官方版型後再預覽。'
+                : '請選擇官方版型，再上傳與版型相符的圖片。'}
+            </p>}
+            {isMenuEditor&&canNext&&imageName&&<div className="mobile-teaching-note"><div className="mobile-file-status">已選擇：{imageName}</div>{menuLabels.length>0&&<div className="linetech-label-summary">選單文字：{menuLabels.join('・')}</div>}<button className="menu-library-shortcut" onClick={()=>persistMenu(true)}>儲存本機教學草稿</button></div>}</>:<><h2>教學控制台</h2>
           <p>首頁與群發入口依最新實機截圖；圖文選單後續步驟依官方規則建立，畫面仍待新版 App 核對。</p></>}
           {menuError&&<p role="alert" className="menu-practice-error">{menuError}</p>}
           {!(page==='feature'&&activeFeature==='addfriend')&&<CustomerPractice template={page==='feature'&&['autoreply','welcome'].includes(activeFeature)?null:shownTemplate} image={shownImage} config={shownConfig} context={page==='feature'&&activeFeature==='autoreply'?'reply':page==='feature'&&activeFeature==='welcome'?'welcome':page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?'menu':'general'}/>} 
