@@ -81,7 +81,7 @@ function TemplateThumb({ template, selected, onClick }: { template: RichMenuTemp
 function MobileHeader({ title, onBack, onMenu }: { title: string; onBack?: () => void; onMenu?: () => void }) {
   return (
     <div className="oa-mobile-header">
-      {onBack ? <button className="mobile-back" onClick={onBack}><ChevronLeft size={28} /></button> : <button className="mobile-menu" onClick={onMenu}><Menu size={24} /></button>}
+      {onBack ? <button className="mobile-back" aria-label="返回" onClick={onBack}><ChevronLeft size={28} /></button> : <button className="mobile-menu" aria-label="主選單" onClick={onMenu}><Menu size={24} /></button>}
       <strong>{title}</strong>
       <span className="mobile-header-spacer" />
     </div>
@@ -91,9 +91,10 @@ function MobileHeader({ title, onBack, onMenu }: { title: string; onBack?: () =>
 interface MobileRichMenuSimulatorProps {
   initialBroadcastCouponId?: string;
   onExitInitialBroadcast?: () => void;
+  onOpenDesktopMultiPage?: () => void;
 }
 
-export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitialBroadcast }: MobileRichMenuSimulatorProps) {
+export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitialBroadcast, onOpenDesktopMultiPage }: MobileRichMenuSimulatorProps) {
   const [page, setPage] = useState<MobilePage>(initialBroadcastCouponId ? 'broadcast' : 'home');
   const [broadcastCouponId, setBroadcastCouponId] = useState(initialBroadcastCouponId);
   const assets=useAssets();
@@ -378,10 +379,10 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
               </div>
               </div>
               <div className="mobile-bottom-tabs current-four">
-                <button className="active" onClick={() => setPage('home')}><Home /></button>
-                <button className="badge-tab" onClick={() => openFeature('chat', '聊天')}><MessageCircle /><b>99+</b></button>
-                <button onClick={() => openFeature('analytics', '分析')}><BarChart3 /></button>
-                <button onClick={() => openFeature('notifications', '通知')}><Bell /></button>
+                <button className="active" aria-label="主頁" onClick={() => setPage('home')}><Home /></button>
+                <button className="badge-tab" aria-label="聊天" onClick={() => openFeature('chat', '聊天')}><MessageCircle /><b aria-hidden="true">99+</b></button>
+                <button aria-label="分析" onClick={() => openFeature('analytics', '分析')}><BarChart3 /></button>
+                <button aria-label="通知" onClick={() => openFeature('notifications', '通知')}><Bell /></button>
               </div>
               {drawerOpen && (
                 <div className="mobile-drawer-backdrop" onClick={() => setDrawerOpen(false)}>
@@ -407,6 +408,8 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
               onBack={() => setPage('home')}
               onOpenRichMenu={() => openFeature('rich-menu')}
               onOpenBroadcast={openCouponBroadcast}
+              onOpenDesktopMultiPage={onOpenDesktopMultiPage}
+              onOpenFeature={feature => openFeature(feature)}
             />
           )}
 

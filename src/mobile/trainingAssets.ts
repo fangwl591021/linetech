@@ -48,9 +48,47 @@ const defaultCouponDetails = [
 const defaultIntroductionNotes = '介紹活動可能調整或提前結束。若以不當方式參加，可能失去領券資格。';
 export type RichAsset={id:string;name:string;image:string;template:string;actions:{type:'連結'|'優惠券';value:string;label:string}[]};
 export type RewardCard={color:string;goal:number;expiry:string;couponId:string;published:boolean};
-export interface AssetData {coupons:Coupon[];richMessages:RichAsset[];reward:RewardCard|null}
+export const multiPageActionTypes = ['文字', '網址', '優惠券', '集點卡', '問卷調查'] as const;
+export interface MultiPageAsset {
+  id: string;
+  name: string;
+  format?: '商品服務' | '地點' | '人物' | '影像';
+  pages: Array<{
+    title: string;
+    description: string;
+    image: string;
+    actionLabel: string;
+    actionType: typeof multiPageActionTypes[number];
+    actionValue: string;
+  }>;
+}
+export interface SurveyAsset {
+  id: string;
+  name: string;
+  description: string;
+  start: string;
+  end: string;
+  friendsOnly?: boolean;
+  couponId?: string;
+  questions: Array<{ id: string; prompt: string; choices: string[] }>;
+}
+export interface AdvancedVideoAsset {
+  id: string;
+  name: string;
+  source: string;
+  label: string;
+  url: string;
+}
+export interface AssetData {
+  coupons: Coupon[];
+  richMessages: RichAsset[];
+  reward: RewardCard | null;
+  multiPageMessages: MultiPageAsset[];
+  surveys: SurveyAsset[];
+  advancedVideos: AdvancedVideoAsset[];
+}
 const KEY='linetech.training.assets.v1', EVENT='linetech-assets-change';
-const empty:AssetData={coupons:[],richMessages:[],reward:null};
+const empty:AssetData={coupons:[],richMessages:[],reward:null,multiPageMessages:[],surveys:[],advancedVideos:[]};
 export function readAssets():AssetData{try{return {...empty,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{return empty;}}
 export function updateAssets(patch:Partial<AssetData>):boolean{try{localStorage.setItem(KEY,JSON.stringify({...readAssets(),...patch}));window.dispatchEvent(new Event(EVENT));return true;}catch{return false;}}
 export function useAssets(){const [data,setData]=useState(readAssets);useEffect(()=>{const reload=()=>setData(readAssets());window.addEventListener(EVENT,reload);window.addEventListener('storage',reload);return()=>{window.removeEventListener(EVENT,reload);window.removeEventListener('storage',reload);};},[]);return data;}

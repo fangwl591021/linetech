@@ -1,0 +1,99 @@
+.oa-mobile-screen.broadcast-latest-screen {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.broadcast-latest-screen.broadcast-embedded {
+  height: min(82vh, 820px);
+  min-height: 450px;
+  margin-inline: auto;
+  max-width: 840px;
+  border: 1px solid #dce4e1;
+  border-radius: 12px;
+}
+
+.broadcast-latest-screen > .broadcast-latest-header { flex: none; }
+.broadcast-latest-screen > .broadcast-page-body {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding-bottom: 16px;
+}
+
+.broadcast-latest-screen > footer { position: static; flex: none; }
+.broadcast-latest-screen .broadcast-list-bottom { border-top: 1px solid #e1e4e6; }
+.broadcast-latest-screen .broadcast-list-empty { position: static; margin: 28px auto; }
+.broadcast-latest-screen .broadcast-status-select { min-height: 42px; height: auto; }
+.broadcast-latest-screen .broadcast-status-select select { min-height: 42px; font-size: 15px; }
+.broadcast-latest-screen .broadcast-list-search,
+.broadcast-latest-screen .broadcast-field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 1px solid #ccd8d2;
+  border-radius: 5px;
+  font-size: 15px;
+  color: #26332d;
+  background: white;
+}
+.broadcast-latest-screen .broadcast-list-search { margin-top: 8px; }
+.broadcast-latest-screen .broadcast-slot-row { grid-template-columns: 39px minmax(0, 1fr); }
+.broadcast-latest-screen .broadcast-slot-avatar { width: 35px; height: 35px; }
+.broadcast-latest-screen .broadcast-media-editor { min-width: 0; }
+.broadcast-latest-screen .broadcast-media-editor :is(audio, video, img, input, select),
+.broadcast-latest-screen .broadcast-preview-chip :is(audio, video, img) { display: block; max-width: 100%; }
+.broadcast-latest-screen .broadcast-media-editor label { display: grid; gap: 4px; }
+.broadcast-latest-screen .broadcast-media-editor small { display: block; margin-block: 5px; color: #52645b; }
+.broadcast-latest-screen .broadcast-field { display: grid; gap: 4px; margin-top: 9px; font-size: 13px; }
+.broadcast-latest-screen .broadcast-audience-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 0 8px; }
+.broadcast-latest-screen .broadcast-recipients { margin: 12px 0 0; color: #125c36; font-size: 13px; font-weight: 700; }
+.broadcast-latest-screen .broadcast-feedback {
+  flex: none;
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #125c36;
+  background: #edf8f0;
+  font-size: 13px;
+}
+.broadcast-latest-screen .broadcast-feedback[role="alert"] { color: #852f37; background: #fff0f1; }
+.broadcast-latest-screen .broadcast-type-sheet,
+.broadcast-latest-screen .broadcast-preview-sheet { max-height: 100%; overflow: auto; }
+.broadcast-latest-screen .broadcast-preview-body { min-height: 0; }
+.broadcast-latest-screen .broadcast-preview-chip { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.broadcast-latest-screen .broadcast-detail { padding: 14px; }
+.broadcast-detail h2 { margin-top: 0; overflow-wrap: anywhere; font-size: 19px; }
+.broadcast-detail dl { display: grid; gap: 6px; margin: 0 0 12px; font-size: 13px; }
+.broadcast-detail dl > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); }
+.broadcast-detail dt { font-weight: 700; }
+.broadcast-detail dd { margin: 0; overflow-wrap: anywhere; }
+.broadcast-test-content { padding: 4px 14px 14px; }
+.broadcast-test-coupon { min-width: 0; }
+.broadcast-test-coupon > button { margin-bottom: 8px; }
+.broadcast-test-content > button,
+.broadcast-detail-actions button {
+  min-height: 40px;
+  margin: 9px 6px 0 0;
+  padding: 7px 10px;
+  border: 1px solid #bdd4c8;
+  border-radius: 5px;
+  background: #f3faf6;
+  color: #145834;
+  font-weight: 700;
+}
+
+@container (min-width: 600px) {
+  .broadcast-latest-screen .broadcast-type-backdrop,
+  .broadcast-latest-screen .broadcast-preview-backdrop { align-items: center; justify-content: center; padding: 12px; }
+  .broadcast-latest-screen .broadcast-type-sheet,
+  .broadcast-latest-screen .broadcast-preview-sheet { max-width: 510px; border-radius: 12px; }
+  .broadcast-latest-screen > footer { flex-direction: row; justify-content: end; }
+  .broadcast-latest-screen .broadcast-list-bottom button { width: auto; min-width: 160px; }
+  .broadcast-latest-screen .broadcast-create-latest-bottom button { min-width: 140px; }
+}

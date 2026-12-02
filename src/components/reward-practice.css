@@ -1,0 +1,17 @@
+.reward-practice-card h3 { margin: 0 0 8px; }
+.reward-practice-card p { margin: 8px 0; }
+.reward-practice-card .stamp-preview { margin: 6px 0; color: #fff; }
+.reward-practice-card .stamp-dots i.earned { background: #20382a; }
+.reward-practice-button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  margin: 6px 0;
+  border: 1px solid #bdd8c5;
+  border-radius: 6px;
+  background: #f1fbf3;
+  color: #135d36;
+  font-weight: 700;
+}
+.reward-practice-button:disabled { border-color: #e0e7e2; background: #f4f6f5; color: #75877a; }

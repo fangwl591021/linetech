@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Download, Expand, List } from 'lucide-react';
 import type { ActionType, RichMenuAction, RichMenuDraft, RichMenuTemplate } from '../domain/types';
-import type { Coupon } from '../mobile/trainingAssets';
+import type { Coupon, RewardCard } from '../mobile/trainingAssets';
 import { readRichMenuImage, templates } from '../domain/templates';
 import { DesktopPresetLibrary } from './DesktopPresetLibrary';
 import type { DesktopPresetResult } from './DesktopPresetLibrary';
@@ -18,7 +18,9 @@ interface Props {
   onSave: (asDraft?: boolean) => void;
   onBack: () => void;
   coupons: Coupon[];
+  reward: RewardCard | null;
   onOpenCoupons: () => void;
+  onOpenRewards: () => void;
 }
 
 const actionLabels: Record<ActionType, string> = {
@@ -29,7 +31,7 @@ const actionLabels: Record<ActionType, string> = {
   reward: '集點卡'
 };
 
-export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange, onOpenTemplate, onSave, onBack, coupons, onOpenCoupons }: Props) {
+export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange, onOpenTemplate, onSave, onBack, coupons, reward, onOpenCoupons, onOpenRewards }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const latestDraft = useRef(draft);
   const uploadVersion = useRef(0);
@@ -201,15 +203,22 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
                 : '請選擇官方版型，再上傳與版型相符的圖片。'}
             </div>}
             {imageError && <div className="error-box" role="alert">{imageError}</div>}
-            <div className="action-head"><span>動作</span><div><button className="icon-btn"><List size={17}/></button><button className="icon-btn active"><Expand size={17}/></button></div></div>
+            <div className="action-head"><span>動作</span><div>
+              <button type="button" className="icon-btn" aria-label="收合所有動作" onClick={() => setExpanded('')}><List size={17}/></button>
+              <button type="button" className="icon-btn" aria-label="展開所有動作" onClick={() => setExpanded('*')}><Expand size={17}/></button>
+            </div></div>
             <div className="action-list">
               {!needsOfficialLayout && template.areas.map(area => {
                 const action:RichMenuAction = draft.actions[area.id] ?? { id:area.id, type:'none', value:'' };
-                const isOpen = expanded === area.id;
+                const isOpen = expanded === area.id || expanded === '*';
                 return <div className="action-card" key={area.id}>
-                  <button className="action-card-head" onClick={() => setExpanded(isOpen ? '' : area.id)}><span>⌄</span><b>{area.id}</b></button>
+                  <button type="button" className="action-card-head" aria-expanded={isOpen}
+                    onClick={() => setExpanded(expanded === '*' || !isOpen ? area.id : '')}><span>⌄</span><b>{area.id}</b></button>
                   {isOpen && <div className="action-card-body">
-                    <label><span>類型</span><select aria-label="類型" value={action.type} onChange={e=>setAction(area.id,e.target.value as ActionType,'')}>
+                    <label><span>類型</span><select aria-label="類型" value={action.type} onChange={event => {
+                      const type = event.target.value as ActionType;
+                      setAction(area.id, type, type === 'reward' && reward?.published ? 'reward' : '');
+                    }}>
                       <option value="none">選擇</option><option value="coupon">優惠券</option><option value="url">網址</option><option value="text">文字</option><option value="reward">集點卡</option>
                     </select></label>
                     {action.type === 'coupon' ? <>
@@ -233,6 +242,14 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
                         })} /></label>
                       {!action.couponId && action.value && <p>舊草稿的優惠券名稱：{action.value}</p>}
                       <button type="button" className="btn secondary small" onClick={onOpenCoupons}>前往優惠券管理</button>
+                    </> : action.type === 'reward' ? <>
+                      <label><span>選擇集點卡</span><select value={action.value === 'reward' ? 'reward' : ''}
+                        onChange={event => setAction(area.id, 'reward', event.target.value)}>
+                        <option value="">請選擇已公開的集點卡</option>
+                        {(reward?.published || action.value === 'reward') && <option value="reward" disabled={!reward?.published}>集點卡{reward?.published ? '（集滿 ' + reward.goal + ' 點）' : '（目前無法選用）'}</option>}
+                      </select></label>
+                      {action.value && action.value !== 'reward' && <p>舊草稿的集點卡名稱：{action.value}</p>}
+                      <button type="button" className="btn secondary small" onClick={onOpenRewards}>前往集點卡管理</button>
                     </> : action.type !== 'none' && <label><span>{actionLabels[action.type]}</span><input value={action.value} onChange={e=>setAction(area.id,action.type,e.target.value)} placeholder={placeholderFor(action.type)} /></label>}
                   </div>}
                 </div>;

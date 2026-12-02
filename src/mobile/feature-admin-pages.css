@@ -1,0 +1,31 @@
+.practice-admin .official-form-section label { font-size: .8125rem; }
+.practice-admin .official-form-section p { margin: 0; }
+.practice-admin .official-form-section a { color: #087b39; }
+.practice-admin .official-form-section input:focus-visible,
+.practice-admin .official-form-section select:focus-visible,
+.practice-admin .official-form-section textarea:focus-visible { outline: 2px solid #087b39; outline-offset: 1px; }
+.practice-feature-notice { margin: 0 0 10px; padding: 8px 10px; color: #184731; background: #e4f4e9; border-radius: 5px; font-size: .8125rem; line-height: 1.5; }
+.practice-pre-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.practice-inline-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.practice-inline-list > span, .practice-inline-list > button { border: 1px solid #bad9c6; border-radius: 20px; background: #f0f8f2; color: #254b35; font-size: .8125rem; padding: 5px 9px; }
+.practice-inline-form { display: flex; align-items: center; gap: 8px; }
+.practice-inline-form > input { min-width: 0; }
+.practice-inline-form > button { flex: none; padding: 7px 9px; border: 1px solid #227544; border-radius: 5px; color: #155f35; background: #fff; font-size: .8125rem; }
+.practice-inline-form > button:disabled { opacity: .45; }
+.practice-profile-preview { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding: 15px; border-radius: 8px; overflow-wrap: anywhere; }
+.practice-profile-preview > span { font-size: .875rem; }
+.practice-profile-cover { display: block; width: 100%; height: auto; max-height: 180px; object-fit: cover; border-radius: 5px; }
+.practice-chat .chat-list-latest { min-height: 0; flex: 1 1 auto; overflow: auto; }
+.practice-chat .chat-list-latest > button span { overflow-wrap: anywhere; }
+.practice-chat .chat-thread-latest { min-height: 0; flex: 1 1 auto; }
+.practice-chat .chat-thread-latest > div { overflow-wrap: anywhere; }
+.practice-chat .practice-chat-tools { margin: 8px; padding: 8px; }
+.practice-chat .practice-chat-filter { display: flex; align-items: center; gap: 6px; margin: 6px 2px 10px; font-size: .8125rem; }
+.practice-chat .chat-list-latest > button small { color: #176941; font-size: .75rem; }
+.practice-admin .line-touch-start > button:disabled { background: #dfe5e0; color: #535f57; cursor: default; }
+.practice-mobile-page-card { border: 1px solid #dce4de; border-radius: 7px; background: #fff; padding: 11px; margin: 8px 0; overflow-wrap: anywhere; }
+.practice-mobile-page-card img { max-width: 100%; max-height: 200px; object-fit: contain; display: block; margin: 0 auto 7px; }
+.practice-mobile-page-card p { margin: 5px 0; }
+.practice-mobile-page-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.practice-mobile-page-nav button { min-height: 34px; }
+.practice-asset-label { color: #52655a; margin: 8px 0; overflow-wrap: anywhere; }

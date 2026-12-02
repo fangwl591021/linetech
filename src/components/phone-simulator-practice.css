@@ -1,0 +1,40 @@
+.phone-practice-auto-reply {
+  width: fit-content;
+  max-width: 85%;
+  border-radius: 10px;
+  padding: 7px 9px;
+  margin: 8px 0;
+  background: #fff;
+  color: #27332d;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.phone-practice-auto-reply :is(audio, video, img) { display: block; max-width: 100%; }
+
+.phone-practice-input {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  border-top: 1px solid #e1e8e3;
+  padding: 5px 8px;
+}
+
+.phone-practice-input input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #c7d3cb;
+  border-radius: 6px;
+  min-height: 30px;
+  padding: 4px 6px;
+}
+
+.phone-practice-input button {
+  background: #ecf8ef;
+  border: 1px solid #bdd4c3;
+  border-radius: 6px;
+  min-height: 30px;
+  padding-inline: 7px;
+  color: #087b39;
+}

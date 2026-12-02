@@ -3,18 +3,21 @@ import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
 import { RichMenuLanding } from './components/RichMenuLanding';
 import { RichMenuEditor } from './components/RichMenuEditor';
-import { PhoneSimulator } from './components/PhoneSimulator';
+import { PhoneSimulator, practiceTextExchange, type PhonePracticeMessage } from './components/PhoneSimulator';
 import { TemplateModal } from './components/TemplateModal';
 import { CouponManager } from './components/CouponManager';
 import type { CouponPracticeSession } from './components/CouponPreview';
 import { defaultTemplate, templates } from './domain/templates';
-import { resolveMenuTemplate } from './domain/menuGenerator';
+import { isSafeMenuUri, resolveMenuTemplate } from './domain/menuGenerator';
 import type { RichMenuDraft } from './domain/types';
+import { isTopPage, type DesktopModule, type DesktopTopPage } from './domain/desktopModules';
 import { useAssets, usableCoupons } from './mobile/trainingAssets';
+import { useTraining } from './mobile/trainingState';
 
 const STORAGE_KEY = 'linetech.richmenu.v01';
 const DesktopAutoReply = lazy(() => import('./components/DesktopAutoReply'));
 const DesktopWelcome = lazy(() => import('./components/DesktopWelcome'));
+const DesktopWorkspace = lazy(() => import('./components/DesktopWorkspace'));
 
 function localDate(offsetDays = 0) {
   const d = new Date();
@@ -55,29 +58,59 @@ function loadDraft(): RichMenuDraft {
   }
 }
 
-export default function App({ onShareCoupon }: { onShareCoupon: (couponId: string) => void }) {
-  const [module, setModule] = useState<'rich-menu'|'coupon'|'autoreply'|'welcome'>('rich-menu');
+export default function App({ onShareCoupon, initialModule }: { onShareCoupon: (couponId: string) => void; initialModule?: DesktopModule }) {
+  const [module, setModule] = useState<DesktopModule>(initialModule ?? 'rich-menu');
   const [page, setPage] = useState<'landing'|'editor'>('landing');
   const [draft, setDraft] = useState<RichMenuDraft>(() => loadDraft());
   const [templateOpen, setTemplateOpen] = useState(false);
   const [pendingTemplateId, setPendingTemplateId] = useState(draft.templateId);
   const [teachingMode, setTeachingMode] = useState(true);
-  const [messages, setMessages] = useState<string[]>([]);
+  const [messages, setMessages] = useState<PhonePracticeMessage[]>([]);
   const [webView, setWebView] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(draft.initialDisplay === 'show');
   const [toast, setToast] = useState('');
   const [couponId, setCouponId] = useState<string | null>(null);
+  const [rewardOpen, setRewardOpen] = useState(false);
   const [couponSessions, setCouponSessions] = useState<Record<string, CouponPracticeSession>>({});
   const assets = useAssets();
+  const training = useTraining();
   const coupons = usableCoupons(assets);
   const openedCoupon = assets.coupons.find(coupon => coupon.id === couponId && coupon.status === 'saved');
+
+  function navigate(next: DesktopModule) {
+    setModule(next);
+    setCouponId(null);
+    setRewardOpen(false);
+    window.scrollTo(0, 0);
+  }
+
+  function navigateTop(next: DesktopTopPage) {
+    if (next === 'home') {
+      setPage('landing');
+      navigate('rich-menu');
+    } else {
+      navigate(next);
+    }
+  }
 
   const template = useMemo(() => resolveMenuTemplate(draft.templateId, draft.customTemplate), [draft.templateId, draft.customTemplate]);
 
   useEffect(() => {
     setMenuOpen(draft.initialDisplay === 'show');
   }, [draft.initialDisplay]);
+
+  useEffect(() => {
+    if (initialModule) {
+      setModule(initialModule);
+      setCouponId(null);
+    }
+  }, [initialModule]);
+
+  function sendPracticeText(value: string) {
+    setNotice(null);
+    setMessages(previous => [...previous, ...practiceTextExchange(value, training)]);
+  }
 
   const save = (asDraft = false) => {
     const invalidCoupon = !asDraft && template?.areas.find(area => {
@@ -114,18 +147,20 @@ export default function App({ onShareCoupon }: { onShareCoupon: (couponId: strin
     setNotice(null);
     setWebView(null);
     setCouponId(null);
+    setRewardOpen(false);
     if (!action || action.type === 'none') {
       setNotice(`區域 ${areaId} 尚未設定動作`);
       return;
     }
     if (action.type === 'text') {
       if (!action.value.trim()) { setNotice(`區域 ${areaId} 的文字內容尚未填寫`); return; }
-      setMessages(prev => [...prev, action.value]);
+      sendPracticeText(action.value);
       return;
     }
     if (action.type === 'url') {
       if (!action.value.trim()) { setNotice(`區域 ${areaId} 的網址尚未填寫`); return; }
-      setWebView(action.value);
+      if (!isSafeMenuUri(action.value.trim())) { setNotice('請設定有效的網址或電話連結。'); return; }
+      setWebView(action.value.trim());
       return;
     }
     if (action.type === 'coupon') {
@@ -141,15 +176,19 @@ export default function App({ onShareCoupon }: { onShareCoupon: (couponId: strin
       return;
     }
     if (action.type === 'reward') {
+      if (action.value === 'reward' && assets.reward?.published) {
+        setRewardOpen(true);
+        return;
+      }
       setNotice(`集點卡：${action.value || '尚未命名的集點卡'}（模擬）`);
     }
   };
 
   return (
     <div className="app-shell">
-      <TopBar />
+      <TopBar page={isTopPage(module) ? module : 'home'} onNavigate={navigateTop} />
       <div className="body-shell">
-        <Sidebar active={module} onNavigate={next => { setModule(next); setCouponId(null); }} />
+        <Sidebar active={module} onNavigate={navigate} />
         <main className="main-stage">
           <div className="oa-workspace">
             {module === 'autoreply' || module === 'welcome' ? <Suspense fallback={<p className="workspace-content" role="status">載入訊息設定…</p>}>
@@ -159,7 +198,11 @@ export default function App({ onShareCoupon }: { onShareCoupon: (couponId: strin
               onBack={() => setModule('rich-menu')}
               onOpenRichMenu={() => { setPage('editor'); setModule('rich-menu'); }}
               onOpenBroadcast={onShareCoupon}
-            /> : page === 'landing' ? (
+            /> : module !== 'rich-menu' ? (
+              <Suspense fallback={<p className="workspace-content" role="status">載入教學功能…</p>}>
+                <DesktopWorkspace key={module} kind={module} onNavigate={navigate} onBack={() => navigateTop('home')} />
+              </Suspense>
+            ) : page === 'landing' ? (
               <RichMenuLanding onCreate={() => setPage('editor')} />
             ) : (
               <RichMenuEditor
@@ -171,7 +214,9 @@ export default function App({ onShareCoupon }: { onShareCoupon: (couponId: strin
                 onSave={save}
                 onBack={() => setPage('landing')}
                 coupons={coupons}
+                reward={assets.reward}
                 onOpenCoupons={() => { setModule('coupon'); setCouponId(null); }}
+                onOpenRewards={() => navigate('stampcard')}
               />
             )}
           </div>
@@ -182,6 +227,10 @@ export default function App({ onShareCoupon }: { onShareCoupon: (couponId: strin
             onToggleTeaching={() => setTeachingMode(v => !v)}
             onAreaClick={simulateAction}
             messages={messages}
+            onSendMessage={sendPracticeText}
+            onOpenCoupon={setCouponId}
+            rewardOpen={rewardOpen}
+            onCloseReward={() => setRewardOpen(false)}
             webView={webView}
             notice={notice}
             onCloseWebView={() => setWebView(null)}

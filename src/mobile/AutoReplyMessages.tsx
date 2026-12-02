@@ -7,7 +7,8 @@ import {
   describeReplyMessage, newReplyMessage, replyMessageLimit, replyMessageTypes, welcomeMessageTypes,
   type ReplyMessageType, type TypedReplyMessage,
 } from './replyMessageTypes';
-import { readImage, useAssets, usableCoupons, type AssetData } from './trainingAssets';
+import { readImage, richLayouts, useAssets, usableCoupons, type AssetData, type RichAsset, type MultiPageAsset } from './trainingAssets';
+import { AdvancedVideoPreview, MultiPagePreview, SurveyPreview } from '../components/MessageAssetPreview';
 import { welcomeText } from './trainingState';
 import './auto-reply-messages.css';
 
@@ -144,6 +145,41 @@ function PracticeSurvey({ preview }: { preview: boolean }) {
   </section>;
 }
 
+function RichAssetMessage({ asset, onOpenCoupon }: { asset: RichAsset; onOpenCoupon?: (id: string) => void }) {
+  const layout = richLayouts.find(item => item.id === asset.template);
+  const [feedback, setFeedback] = useState('');
+  return <>
+    <div className="reply-rich-asset">
+      <img className="auto-reply-media" src={asset.image} alt={asset.name} />
+      {layout?.areas.map(([left, top, width, height], index) => {
+        const action = asset.actions[index];
+        if (!action?.value || !action.label) return null;
+        return <button type="button" key={index} aria-label={action.label}
+          style={{ left: left * 100 + '%', top: top * 100 + '%', width: width * 100 + '%', height: height * 100 + '%' }}
+          onClick={() => {
+            if (action.type === '優惠券' && onOpenCoupon) onOpenCoupon(action.value);
+            else setFeedback(action.type === '連結' ? '連結預覽：' + action.value : action.label);
+          }} />;
+      })}
+    </div>
+    {feedback && <p role="status">{feedback}</p>}
+  </>;
+}
+
+function StoredMultiPageMessage({ asset, assets, preview, onOpenCoupon }: {
+  asset: MultiPageAsset; assets: AssetData; preview: boolean; onOpenCoupon?: (id: string) => void;
+}) {
+  const [surveyId, setSurveyId] = useState<string>();
+  const [showReward, setShowReward] = useState(false);
+  const survey = assets.surveys.find(item => item.id === surveyId);
+  return <>
+    <MultiPagePreview asset={asset} onOpenCoupon={onOpenCoupon} onOpenSurvey={setSurveyId}
+      onOpenReward={() => setShowReward(true)} />
+    {survey && <SurveyPreview key={survey.id} asset={survey} preview={preview} onOpenCoupon={onOpenCoupon} />}
+    {showReward && <p role="status">{assets.reward?.published ? '集點卡 · 集滿 ' + assets.reward.goal + ' 點' : '集點卡尚未公開。'}</p>}
+  </>;
+}
+
 export function ReplyMessageContent({ message, assets, onOpenCoupon, preview = false }: {
   message: TypedReplyMessage;
   assets?: AssetData;
@@ -157,19 +193,30 @@ export function ReplyMessageContent({ message, assets, onOpenCoupon, preview = f
       return <span className="auto-reply-text-preview">{welcomeText(text)}</span>;
     }
     case '照片': return <img className="auto-reply-media" src={message.value} alt="回應照片" />;
-    case '影片':
-    case '進階影片訊息': return <video className="auto-reply-media" src={message.value} aria-label={message.type} controls preload="metadata" />;
+    case '影片': return <video className="auto-reply-media" src={message.value} aria-label={message.type} controls preload="metadata" />;
+    case '進階影片訊息': {
+      const asset = assets?.advancedVideos.find(item => item.id === message.value);
+      return asset ? <AdvancedVideoPreview asset={asset} /> :
+        message.value.startsWith('data:video/') ? <video className="auto-reply-media" src={message.value} aria-label={message.type} controls preload="metadata" /> :
+          <span>{describeReplyMessage(message)}</span>;
+    }
     case '語音訊息': return <audio className="auto-reply-media" src={message.value} aria-label="語音訊息" controls preload="metadata" />;
     case '貼圖': return <span className="auto-reply-sticker" aria-label="教學貼圖">{message.value}</span>;
-    case '問卷調查': return message.value === welcomeSurvey.id
-      ? <PracticeSurvey preview={preview} />
-      : <span>{describeReplyMessage(message)}</span>;
-    case '多頁訊息': return <div className="auto-reply-pages" aria-label="多頁訊息">
-      {samplePages.map(page => <section key={page.title}><strong>{page.title}</strong><p>{page.description}</p></section>)}
-    </div>;
+    case '問卷調查': {
+      const asset = assets?.surveys.find(item => item.id === message.value);
+      return asset ? <SurveyPreview key={asset.id} asset={asset} preview={preview} onOpenCoupon={onOpenCoupon} /> :
+        message.value === welcomeSurvey.id ? <PracticeSurvey preview={preview} /> : <span>{describeReplyMessage(message)}</span>;
+    }
+    case '多頁訊息': {
+      const asset = assets?.multiPageMessages.find(item => item.id === message.value);
+      if (asset && assets) return <StoredMultiPageMessage key={asset.id} asset={asset} assets={assets} preview={preview} onOpenCoupon={onOpenCoupon} />;
+      return message.value === 'store-guide' ? <div className="auto-reply-pages" aria-label="多頁訊息">
+        {samplePages.map(page => <section key={page.title}><strong>{page.title}</strong><p>{page.description}</p></section>)}
+      </div> : <span>{describeReplyMessage(message)}</span>;
+    }
     case '圖文訊息': {
       const asset = assets?.richMessages.find(item => item.id === message.value);
-      return asset ? <img className="auto-reply-media" src={asset.image} alt={asset.name} /> :
+      return asset ? <RichAssetMessage key={asset.id} asset={asset} onOpenCoupon={onOpenCoupon} /> :
         <span>{describeReplyMessage(message)}</span>;
     }
     case '優惠券': {
@@ -260,6 +307,15 @@ export function AutoReplyMessages({ messages, onChange, view = 'mobile', purpose
     }
     if (isMediaType(message.type)) {
       return <div className="auto-reply-format-editor">
+        {message.type === '進階影片訊息' && assets.advancedVideos.length > 0 && <label>從進階影片素材選擇
+          <select value={assets.advancedVideos.some(asset => asset.id === message.value) ? message.value : ''}
+            onChange={event => {
+              const asset = assets.advancedVideos.find(item => item.id === event.currentTarget.value);
+              update(message.id, asset?.id ?? '', asset?.name);
+            }}>
+            <option value="">請選擇</option>{assets.advancedVideos.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
+          </select>
+        </label>}
         <label>選擇{message.type}
           <input aria-label={`選擇${message.type}`} type="file" accept={mediaOptions[message.type].accept} disabled={Boolean(uploading)}
             onChange={event => {
@@ -285,8 +341,12 @@ export function AutoReplyMessages({ messages, onChange, view = 'mobile', purpose
       return <div className="auto-reply-format-editor">
         <label>選擇多頁訊息
           <select aria-label="選擇多頁訊息" value={message.value}
-            onChange={event => update(message.id, event.currentTarget.value, '門市服務指南')}>
+            onChange={event => {
+              const value = event.currentTarget.value;
+              update(message.id, value, value === 'store-guide' ? '門市服務指南' : assets.multiPageMessages.find(asset => asset.id === value)?.name);
+            }}>
             <option value="">請選擇</option><option value="store-guide">門市服務指南（教學範例）</option>
+            {assets.multiPageMessages.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
           </select>
         </label>
         {message.value && <ReplyMessageContent message={message} assets={assets} />}
@@ -297,13 +357,14 @@ export function AutoReplyMessages({ messages, onChange, view = 'mobile', purpose
         <label>選擇問卷調查
           <select aria-label="選擇問卷調查" value={message.value} onChange={event => {
             const value = event.currentTarget.value;
-            update(message.id, value, value ? welcomeSurvey.title : undefined);
+            update(message.id, value, value === welcomeSurvey.id ? welcomeSurvey.title : assets.surveys.find(asset => asset.id === value)?.name);
           }}>
             <option value="">請選擇</option>
             <option value={welcomeSurvey.id}>{welcomeSurvey.title}（教學範例）</option>
+            {assets.surveys.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
           </select>
         </label>
-        {message.value && <ReplyMessageContent message={message} preview />}
+        {message.value && <ReplyMessageContent message={message} assets={assets} preview />}
       </div>;
     }
     const options = message.type === '優惠券' ? coupons : assets.richMessages;

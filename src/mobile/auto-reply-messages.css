@@ -323,3 +323,7 @@ audio.auto-reply-media {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.reply-rich-asset { position:relative; width:fit-content; max-width:100%; }
+.reply-rich-asset .auto-reply-media { display:block; }
+.reply-rich-asset button { position:absolute; padding:0; border:1px solid transparent; background:transparent; }
+.reply-rich-asset button:is(:hover,:focus-visible) { border-color:#157d42; outline:2px solid #eefdf3; outline-offset:-3px; }

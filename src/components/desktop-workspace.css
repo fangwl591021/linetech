@@ -1,0 +1,25 @@
+.desktop-practice-content { max-width:1140px; margin:auto; padding:32px clamp(22px,4vw,58px) 64px; color:#23332b; }
+.desktop-practice-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; padding-bottom:14px; border-bottom:1px solid #d9e7df; }
+.desktop-practice-heading h1 { margin:0; font-size:27px; }
+.desktop-practice-heading a { color:#17613b; }
+.desktop-feature-surface { min-width:0; border:1px solid #dbe6df; border-radius:12px; overflow:hidden; background:#fff; }
+.desktop-feature-surface > .oa-mobile-screen { height:auto; overflow:visible; min-height:400px; padding-bottom:4px; }
+.desktop-feature-surface .oa-mobile-header { position:relative; }
+.desktop-friend-practice { display:grid; grid-template-columns:minmax(305px,1fr) minmax(240px,.9fr); align-items:start; gap:22px; }
+.desktop-practice-form { display:grid; gap:16px; max-width:810px; }
+.desktop-practice-form > button { justify-self:start; }
+.desktop-practice-card { min-width:0; margin:0 0 14px; padding:18px; border:1px solid #dbe6df; border-radius:11px; background:#fff; }
+.desktop-practice-card legend { padding:0 6px; font-weight:700; }
+.desktop-practice-card h2 { margin:0 0 14px; font-size:18px; }
+.desktop-practice-card label { display:grid; gap:5px; margin-bottom:12px; font-size:14px; }
+.desktop-practice-card label > :is(input,select,textarea) { max-width:100%; padding:8px 9px; border:1px solid #9dab9f; border-radius:6px; color:#23332b; background:#fff; font:inherit; }
+.desktop-practice-card textarea { min-height:80px; resize:vertical; }
+.desktop-practice-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.desktop-practice-actions { display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:4px 0 14px; }
+.desktop-practice-back { margin-bottom:16px; }
+.desktop-practice-record { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #e4ede7; }
+.desktop-practice-record:last-child { border-bottom:0; }
+.desktop-practice-record strong { overflow-wrap:anywhere; }
+.desktop-asset-thumb { display:block; max-width:220px; max-height:150px; object-fit:contain; margin:0 0 10px; border-radius:5px; }
+.desktop-practice-content .practice-survey label { display:flex; align-items:center; gap:8px; margin:6px 0; }
+.desktop-practice-content .practice-survey button { margin-top:8px; }

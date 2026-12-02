@@ -24,6 +24,7 @@ button { cursor: pointer; }
 .muted { color: #7b7b7b; }.chev { font-size: 18px; color:#555; }
 .plan-pill { border:1px solid #cfcfcf; border-radius:16px; padding:3px 9px; font-size:12px; color:#666; }
 .topbar-actions { display:flex; align-items:center; gap:9px; color:#5b5b5b; font-size:14px; }
+.topbar-tool { display:inline-flex; align-items:center; gap:4px; min-height:34px; padding:4px; color:inherit; border:0; background:transparent; }
 .avatar { width:26px;height:26px;border-radius:50%;background:#dce8f5;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#33638b; }
 .mainnav { height: 50px; border-bottom: 1px solid #ddd; display: flex; align-items: stretch; padding-left: 16px; background: #fff; position: relative; z-index: 2; }
 .mainnav button { border:0; background:transparent; padding:0 17px; color:#4b4b4b; font-size:15px; position:relative; }
@@ -37,10 +38,15 @@ button { cursor: pointer; }
 .sidebar-divider { height:1px;background:#ddd;margin:2px 0; }
 .subnav { padding:11px 0 11px 43px; font-size:15px; color:#333; }
 .desktop-subnav { display:block; width:100%; border:0; background:transparent; text-align:left; }
-.sidebar .nav-row.has-content, .sidebar .desktop-subnav:enabled { color:#087b39; font-weight:700; }
-.desktop-subnav:hover { background:#eef5f0; }
-.desktop-subnav[aria-current="page"] { background:#e5f2e9; box-shadow:inset 3px 0 #087b39; }
-.desktop-subnav:focus-visible { outline:2px solid #177343; outline-offset:-2px; }
+.desktop-nav-group { margin:4px 0; border-bottom:1px solid #e1e6e3; }
+.desktop-nav-group summary { cursor:pointer; }
+.desktop-nav-group summary::-webkit-details-marker { display:none; }
+.desktop-nav-group:not([open]) .arrow { transform:rotate(-90deg); }
+.desktop-direct-nav { width:100%; text-align:left; border:0; background:transparent; }
+.sidebar .nav-row.has-content, .sidebar .desktop-subnav:enabled, .sidebar .desktop-direct-nav { color:#087b39; font-weight:700; }
+.desktop-subnav:hover, .desktop-direct-nav:hover, .desktop-nav-group summary:hover { background:#eef5f0; }
+.desktop-subnav[aria-current="page"], .desktop-direct-nav[aria-current="page"] { background:#e5f2e9; box-shadow:inset 3px 0 #087b39; }
+.desktop-subnav:focus-visible, .desktop-direct-nav:focus-visible, .desktop-nav-group summary:focus-visible { outline:2px solid #177343; outline-offset:-2px; }
 .desktop-coupon-preview {
   position:absolute; inset:30px 0 0; z-index:9; padding:14px;
   background:#f6f8f5; overflow:auto; overscroll-behavior:contain;

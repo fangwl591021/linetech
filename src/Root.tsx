@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import App from './App';
 import { MobileRichMenuSimulator } from './mobile/MobileRichMenuSimulator';
+import type { DesktopModule } from './domain/desktopModules';
 
 type TeachingMode = 'desktop' | 'mobile';
 
@@ -15,6 +16,7 @@ function loadMode(): TeachingMode {
 export default function Root() {
   const [mode, setMode] = useState<TeachingMode>(() => loadMode());
   const [desktopBroadcastCouponId, setDesktopBroadcastCouponId] = useState<string>();
+  const [desktopEntry, setDesktopEntry] = useState<DesktopModule>();
 
   useEffect(() => {
     localStorage.setItem(MODE_KEY, mode);
@@ -23,6 +25,7 @@ export default function Root() {
   function switchMode(next: TeachingMode) {
     if (next === mode) return;
     setDesktopBroadcastCouponId(undefined);
+    setDesktopEntry(undefined);
     setMode(next);
   }
 
@@ -35,10 +38,16 @@ export default function Root() {
   return (
     <>
       {(mode === 'desktop' || desktopBroadcastCouponId) && <div className="desktop-teaching-view" hidden={mode !== 'desktop'}>
-        <App onShareCoupon={shareCoupon} />
+        <App onShareCoupon={shareCoupon} initialModule={desktopEntry} />
       </div>}
       {mode === 'mobile' && <MobileRichMenuSimulator
         initialBroadcastCouponId={desktopBroadcastCouponId}
+        onOpenDesktopMultiPage={() => {
+          setDesktopBroadcastCouponId(undefined);
+          setDesktopEntry('multipage');
+          setMode('desktop');
+          window.scrollTo(0, 0);
+        }}
         onExitInitialBroadcast={desktopBroadcastCouponId ? () => switchMode('desktop') : undefined}
       />}
       <div className="teaching-mode-switcher" aria-label="教學版本切換">

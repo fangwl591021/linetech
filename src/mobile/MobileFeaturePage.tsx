@@ -1,36 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import {
-  BarChart3,
-  Bell,
-  BriefcaseBusiness,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CircleHelp,
-  Copy,
-  CreditCard,
-  Database,
-  ExternalLink,
-  Gift,
-  Image as ImageIcon,
-  Link2,
-  MapPin,
-  MessageCircle,
-  MousePointer2,
-  Pencil,
-  Phone,
-  Plus,
-  QrCode,
-  Search,
-  Settings,
-  Share2,
-  Smartphone,
-  Trash2,
-  UserPlus,
-  X
-} from 'lucide-react';
+import { useState } from 'react';
+import { ChevronRight, CircleHelp, Image as ImageIcon, X } from 'lucide-react';
 
-import { updateTraining, useTraining, type ReplyRule } from './trainingState';
+import type { ReplyRule } from './trainingState';
 import { AutoReplyMessages, AutoReplyMessagesPreview } from './AutoReplyMessages';
 import { AutoReplySchedule } from './AutoReplySchedule';
 import { useWelcomeEditor } from './useWelcomeEditor';
@@ -38,6 +9,10 @@ import { replyScheduleLabel, savedReplySchedule, useAutoReplyEditor } from './us
 
 import { AssetEditors } from './AssetEditors';
 import { CouponManager } from '../components/CouponManager';
+import { BusinessProfilePage, ChatPage, FeatureHeader as Header, HelpPage, LatestInfoPage } from './FeatureAdminPages';
+import { AnalyticsPage, BillingPage, ExtensionsPage, LineTouchPage, NotificationsPage, SettingsPage } from './FeatureUtilityPages';
+import { FriendGrowthPage, type FriendTool } from './FriendGrowthPage';
+import { useAssets } from './trainingAssets';
 export type FeatureKey =
   | 'welcome'
   | 'autoreply'
@@ -62,63 +37,28 @@ interface Props {
   onBack: () => void;
   onOpenRichMenu?: () => void;
   onOpenBroadcast?: (couponId: string) => void;
-}
-
-const featureTitles: Record<FeatureKey, string> = {
-  welcome: '加入好友的歡迎訊息',
-  autoreply: '自動回應訊息',
-  richmessage: '圖文訊息',
-  multipage: '多頁訊息',
-  coupon: '優惠券',
-  stampcard: '集點卡',
-  addfriend: '增加好友人數',
-  businessProfile: '商業簡介',
-  lineTouch: 'LINE Touch',
-  billing: '帳務專區',
-  latest: '最新資訊',
-  settings: '設定',
-  help: 'Help',
-  extensions: '擴充功能',
-  chat: '聊天',
-  analytics: '分析',
-  notifications: '通知'
-};
-
-function Header({ title, onBack, right }: { title: string; onBack: () => void; right?: ReactNode }) {
-  return (
-    <div className="oa-mobile-header feature-official-header">
-      <button className="mobile-back" aria-label="返回" onClick={onBack}><ChevronLeft size={28}/></button>
-      <strong>{title}</strong>
-      <div className="feature-header-right">{right || <span/>}</div>
-    </div>
-  );
-}
-
-function Toast({ text }: { text: string }) {
-  return text ? <div className="feature-toast">{text}</div> : null;
+  onOpenFeature?: (feature: FeatureKey) => void;
+  onOpenDesktopMultiPage?: () => void;
 }
 
 export function MobileFeaturePage(props: Props) {
-  return <FeatureRouter {...props}/>;
-}
-
-function FeatureRouter({ feature, onBack, onOpenRichMenu, onOpenBroadcast }: Props) {
+  const { feature, onBack, onOpenRichMenu, onOpenBroadcast, onOpenFeature, onOpenDesktopMultiPage } = props;
   switch (feature) {
     case 'welcome': return <WelcomePage onBack={onBack}/>;
     case 'autoreply': return <AutoReplyPage onBack={onBack}/>;
     case 'richmessage': return <AssetEditors kind="richmessage" onBack={onBack}/>;
-    case 'multipage': return <MultiPagePage onBack={onBack}/>;
+    case 'multipage': return <MultiPagePage onBack={onBack} onOpenDesktopMultiPage={onOpenDesktopMultiPage}/>;
     case 'coupon': return <CouponManager mode="mobile" onBack={onBack}
       onOpenRichMenu={onOpenRichMenu} onOpenBroadcast={onOpenBroadcast}/>;
     case 'stampcard': return <AssetEditors kind="stampcard" onBack={onBack}/>;
     case 'addfriend': return <AddFriendPage onBack={onBack}/>;
     case 'businessProfile': return <BusinessProfilePage onBack={onBack}/>;
     case 'lineTouch': return <LineTouchPage onBack={onBack}/>;
-    case 'billing': return <BillingPage onBack={onBack}/>;
+    case 'billing': return <BillingPage onBack={onBack} onOpenAnalytics={onOpenFeature && (() => onOpenFeature('analytics'))}/>;
     case 'latest': return <LatestInfoPage onBack={onBack}/>;
     case 'settings': return <SettingsPage onBack={onBack}/>;
     case 'help': return <HelpPage onBack={onBack}/>;
-    case 'extensions': return <ExtensionsPage onBack={onBack}/>;
+    case 'extensions': return <ExtensionsPage onBack={onBack} onOpenFeature={onOpenFeature}/>;
     case 'chat': return <ChatPage onBack={onBack}/>;
     case 'analytics': return <AnalyticsPage onBack={onBack}/>;
     case 'notifications': return <NotificationsPage onBack={onBack}/>;
@@ -223,157 +163,45 @@ function AutoReplyPage({ onBack }: { onBack: () => void }) {
   </div>;
 }
 
-function MultiPagePage({ onBack }: { onBack: () => void }) {
+function MultiPagePage({ onBack, onOpenDesktopMultiPage }: { onBack: () => void; onOpenDesktopMultiPage?: () => void }) {
+  const { multiPageMessages } = useAssets();
+  const [selected, setSelected] = useState<string>();
+  const [card, setCard] = useState(0);
+  const asset = multiPageMessages.find(item => item.id === selected);
+  const current = asset?.pages[card];
   return <div className="oa-mobile-screen official-feature-screen">
-    <Header title="多頁訊息" onBack={onBack}/>
+    <Header title={asset ? asset.name : '多頁訊息'} onBack={asset ? () => setSelected(undefined) : onBack}/>
     <div className="official-feature-body">
-      <div className="official-info-card"><ImageIcon size={42}/><strong>多頁訊息目前請使用電腦版設定</strong><p>LINE 官方操作手冊目前明確註記，多頁訊息格式尚未開放手機版建立。手機版可在其他訊息功能中選取已建立的多頁訊息。</p></div>
-      <div className="official-empty-center">尚無可選用的多頁訊息</div>
+      {!asset && <>
+        <div className="official-info-card"><ImageIcon size={42}/><strong>多頁訊息目前請使用電腦版設定</strong>
+          <p>電腦版已儲存的多頁訊息，可在這裡預覽並於訊息功能選用。</p>
+          {onOpenDesktopMultiPage
+            ? <button type="button" className="official-add-outline" onClick={onOpenDesktopMultiPage}>開啟電腦版多頁訊息</button>
+            : <a href="https://tw.linebiz.com/manual/line-official-account/20200515elearning05/" target="_blank" rel="noreferrer">查看 LINE 官方多頁訊息操作手冊</a>}
+        </div>
+        {!multiPageMessages.length && <div className="official-empty-center">尚無可選用的多頁訊息</div>}
+        {multiPageMessages.map(item => <button key={item.id} type="button" className="official-list-button" onClick={() => { setSelected(item.id); setCard(0); }}>
+          <ImageIcon /><span>{item.name}</span><ChevronRight />
+        </button>)}
+      </>}
+      {asset && current && <>
+        <article className="practice-mobile-page-card" aria-label={'第 ' + (card + 1) + ' 張卡片'}>
+          {current.image && <img src={current.image} alt="" />}
+          <strong>{current.title}</strong>
+          {current.description && <p>{current.description}</p>}
+          {current.actionLabel && <p>{current.actionLabel} · {current.actionType}</p>}
+        </article>
+        <div className="practice-mobile-page-nav">
+          <button type="button" className="btn" onClick={() => setCard(index => index - 1)} disabled={card === 0}>上一頁</button>
+          <span>{card + 1} / {asset.pages.length}</span>
+          <button type="button" className="btn" onClick={() => setCard(index => index + 1)} disabled={card === asset.pages.length - 1}>下一頁</button>
+        </div>
+      </>}
     </div>
   </div>;
 }
 
 function AddFriendPage({ onBack }: { onBack: () => void }) {
-  const [channel,setChannel]=useState('官方網站');
-  const [source,setSource]=useState('首頁橫幅');
-  const [campaign,setCampaign]=useState('');
-  const [toast,setToast]=useState('');
-  const flash=(t:string)=>{setToast(t);setTimeout(()=>setToast(''),1500);};
-  return <div className="oa-mobile-screen official-feature-screen">
-    <Header title="增加好友" onBack={onBack}/>
-    <div className="official-feature-body">
-      <section className="addfriend-qr-card"><QrCode size={112}/><strong>@k-linkintelligent</strong><button onClick={()=>flash('已複製加入好友網址')}><Copy size={16}/> 複製加入好友網址</button></section>
-      <section className="official-form-section"><h3>好友加入管道</h3><label>管道<input value={channel} onChange={e=>setChannel(e.target.value)}/></label><label>來源<input value={source} onChange={e=>setSource(e.target.value)}/></label><label>活動名稱<input value={campaign} onChange={e=>setCampaign(e.target.value)} placeholder="輸入活動名稱"/></label><button className="official-add-outline" onClick={()=>flash('已建立好友加入管道')}>建立管道</button></section>
-      <section className="official-list-button"><Share2/><span>建立行動條碼 / URL</span><ChevronRight/></section>
-      <section className="official-list-button"><BarChart3/><span>查看加入好友分析</span><ChevronRight/></section>
-    </div>
-    <Toast text={toast}/>
-  </div>;
-}
-
-function BusinessProfilePage({ onBack }: { onBack: () => void }) {
-  const [status,setStatus]=useState<'草稿'|'已發布'>('草稿');
-  const [name,setName]=useState('康立全球智能系統');
-  const [phone,setPhone]=useState('');
-  const [address,setAddress]=useState('');
-  const [toast,setToast]=useState('');
-  const flash=(t:string)=>{setToast(t);setTimeout(()=>setToast(''),1500);};
-  return <div className="oa-mobile-screen official-feature-screen">
-    <Header title="商業簡介" onBack={onBack}/>
-    <div className="official-feature-body">
-      <section className="business-profile-summary"><div className="mobile-account-avatar">K</div><div><strong>{name}</strong><span>@k-linkintelligent</span></div><b>{status}</b></section>
-      <section className="official-form-section"><h3>基本資訊</h3><label>商業名稱<input value={name} onChange={e=>setName(e.target.value)}/></label><label>電話<input value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>地址<input value={address} onChange={e=>setAddress(e.target.value)}/></label></section>
-      <section className="official-list-button"><BriefcaseBusiness/><span>按鈕設定（最多 3 個）</span><ChevronRight/></section>
-      <section className="official-list-button"><ImageIcon/><span>封面照片 / 背景顏色</span><ChevronRight/></section>
-      <section className="official-list-button"><Plus/><span>新增擴充</span><ChevronRight/></section>
-      <section className="official-list-button"><InfoIcon/><span>基本資訊</span><ChevronRight/></section>
-    </div>
-    <div className="official-bottom-save two"><button className="secondary" onClick={()=>flash('已儲存草稿')}>儲存</button><button onClick={()=>{setStatus('已發布');flash('已公開商業簡介')}}>公開</button></div>
-    <Toast text={toast}/>
-  </div>;
-}
-
-function InfoIcon() {
-  return <CircleHelp size={20}/>;
-}
-
-function LineTouchPage({ onBack }: { onBack: () => void }) {
-  const [enabled,setEnabled]=useState(false);
-  const [tags,setTags]=useState<string[]>([]);
-  const [toast,setToast]=useState('');
-  const flash=(t:string)=>{setToast(t);setTimeout(()=>setToast(''),1500);};
-  return <div className="oa-mobile-screen official-feature-screen">
-    <Header title="LINE Touch" onBack={onBack}/>
-    <div className="official-feature-body">
-      {!enabled?<div className="line-touch-start"><Smartphone size={54}/><strong>開始使用 LINE Touch</strong><p>使用前需完成官方帳號認證並擁有管理員權限。NFC 標籤需由手機版 App 登錄。</p><label><input type="checkbox"/> 我已閱讀並同意 LINE Touch 使用條款</label><button onClick={()=>setEnabled(true)}>開始使用 LINE Touch</button></div>:<>
-        <section className="official-list-button"><MousePointer2/><span>動作設定</span><ChevronRight/></section>
-        <section className="official-list-button"><Smartphone/><span>NFC 標籤</span><b>{tags.length}</b></section>
-        <button className="official-add-outline" onClick={()=>setTags(v=>[...v,'NFC-'+(v.length+1)])}><Plus size={17}/> 登錄 NFC 標籤</button>
-        {tags.map((x,i)=><section className="official-list-button" key={x}><Smartphone/><span>{x}</span><button onClick={()=>{setTags(v=>v.filter((_,idx)=>idx!==i));flash('已刪除 NFC 標籤')}}><Trash2 size={16}/></button></section>)}
-      </>}
-    </div>
-    <Toast text={toast}/>
-  </div>;
-}
-
-function BillingPage({ onBack }: { onBack: () => void }) {
-  const [tab,setTab]=useState('總覽');
-  const tabs=['總覽','推廣方案','專屬ID','付款紀錄','付款方式','電子發票資訊'];
-  return <div className="oa-mobile-screen official-feature-screen">
-    <Header title="帳務專區" onBack={onBack}/>
-    <div className="official-horizontal-tabs">{tabs.map(x=><button key={x} className={tab===x?'active':''} onClick={()=>setTab(x)}>{x}</button>)}</div>
-    <div className="official-feature-body">
-      {tab==='總覽'?<>
-        <section className="billing-plan-card"><span>目前方案</span><strong>輕用量</strong></section>
-        <section className="billing-usage-card"><div><span>免費訊息則數</span><strong>9 / 200</strong></div><button>查看詳情</button></section>
-        <section className="official-list-button"><Database/><span>本月帳單</span><strong>NT$0</strong></section>
-      </>:<div className="official-empty-center">{tab}目前沒有資料</div>}
-    </div>
-  </div>;
-}
-
-function LatestInfoPage({ onBack }: { onBack: () => void }) {
-  const [page,setPage]=useState<'list'|'create'>('list');
-  const [title,setTitle]=useState('');
-  const [body,setBody]=useState('');
-  const [items,setItems]=useState<string[]>([]);
-  return <div className="oa-mobile-screen official-feature-screen">
-    {page==='list'?<>
-      <Header title="最新資訊" onBack={onBack}/>
-      <div className="official-feature-body">{items.length?items.map(x=><section className="official-list-button" key={x}><MessageCircle/><span>{x}</span><small>草稿</small></section>):<div className="official-empty-center">尚無最新資訊</div>}</div>
-      <div className="official-bottom-save"><button onClick={()=>setPage('create')}>建立</button></div>
-    </>:<>
-      <Header title="建立最新資訊" onBack={()=>setPage('list')}/>
-      <div className="official-feature-body"><section className="official-form-section"><h3>標題</h3><input value={title} onChange={e=>setTitle(e.target.value)}/></section><section className="official-form-section"><h3>內容</h3><textarea value={body} onChange={e=>setBody(e.target.value)}/></section></div>
-      <div className="official-bottom-save"><button disabled={!title.trim()} onClick={()=>{setItems(v=>[title,...v].slice(0,20));setTitle('');setBody('');setPage('list')}}>儲存</button></div>
-    </>}
-  </div>;
-}
-
-function SettingsPage({ onBack }: { onBack: () => void }) {
-  const [sub,setSub]=useState<string|null>(null);
-  const [chat,setChat]=useState(true);
-  const config=useTraining();
-  const welcome=config.welcomeEnabled;
-  const setWelcome=(value:boolean)=>updateTraining({welcomeEnabled:value});
-  const [webhook,setWebhook]=useState(false);
-  if(sub==='回應設定') return <div className="oa-mobile-screen official-feature-screen"><Header title="回應設定" onBack={()=>setSub(null)}/><div className="official-feature-body"><section className="official-form-section"><label className="official-switch-row"><span>聊天</span><input type="checkbox" checked={chat} onChange={e=>setChat(e.target.checked)}/></label><label className="official-switch-row"><span>加入好友的歡迎訊息</span><input type="checkbox" checked={welcome} onChange={e=>setWelcome(e.target.checked)}/></label><label className="official-switch-row"><span>自動回應訊息</span><input type="checkbox" checked={config.autoEnabled} onChange={e=>updateTraining({autoEnabled:e.target.checked})}/></label><label className="official-switch-row"><span>Webhook（模擬）</span><input type="checkbox" checked={webhook} onChange={e=>setWebhook(e.target.checked)}/></label></section></div></div>;
-  return <div className="oa-mobile-screen official-feature-screen">
-    <Header title="設定" onBack={onBack}/>
-    <div className="official-feature-body">
-      {['帳號設定','權限管理','回應設定','Messaging API','帳務專區'].map(x=><button className="official-list-button" key={x} onClick={()=>x==='回應設定'?setSub(x):undefined}><Settings/><span>{x}</span><ChevronRight/></button>)}
-    </div>
-  </div>;
-}
-
-function HelpPage({ onBack }: { onBack: () => void }) {
-  const [q,setQ]=useState('');
-  const topics=['帳號設定','群發訊息','歡迎訊息','聊天與自動回應','圖文訊息','圖文選單','優惠券','集點卡','LINE Touch','帳務專區'];
-  const list=useMemo(()=>topics.filter(x=>x.includes(q.trim())),[q]);
-  return <div className="oa-mobile-screen official-feature-screen"><Header title="Help" onBack={onBack}/><div className="official-feature-body"><div className="help-search"><Search size={18}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="搜尋說明"/></div>{list.map(x=><section className="official-list-button" key={x}><CircleHelp/><span>{x}</span><ExternalLink size={16}/></section>)}</div></div>;
-}
-
-function ExtensionsPage({ onBack }: { onBack: () => void }) {
-  return <div className="oa-mobile-screen official-feature-screen"><Header title="擴充功能" onBack={onBack}/><div className="official-feature-body"><div className="official-info-card"><Plus size={38}/><strong>可用功能會依帳號資格顯示</strong><p>商業簡介相關內容已改採集中管理與發布；LINE Touch 等服務需符合資格後才會顯示。</p></div><section className="official-list-button"><BriefcaseBusiness/><span>商業簡介相關服務</span><ChevronRight/></section><section className="official-list-button"><Smartphone/><span>LINE Touch</span><ChevronRight/></section></div></div>;
-}
-
-function ChatPage({ onBack }: { onBack: () => void }) {
-  const [selected,setSelected]=useState(false);
-  const [text,setText]=useState('');
-  const [messages,setMessages]=useState(['您好，請問今天有營業嗎？']);
-  if(selected) return <div className="oa-mobile-screen official-feature-screen"><Header title="王小明" onBack={()=>setSelected(false)}/><div className="chat-thread-latest">{messages.map((m,i)=><div key={i} className={i===0?'incoming':'outgoing'}>{m}</div>)}</div><div className="chat-input-latest"><input value={text} onChange={e=>setText(e.target.value)} placeholder="輸入訊息"/><button disabled={!text.trim()} onClick={()=>{setMessages(v=>[...v,text]);setText('')}}><MessageCircle size={18}/></button></div></div>;
-  return <div className="oa-mobile-screen official-feature-screen"><Header title="聊天" onBack={onBack}/><div className="chat-list-latest"><div className="help-search"><Search size={18}/><input placeholder="搜尋聊天"/></div><button onClick={()=>setSelected(true)}><div className="chat-avatar">王</div><div><strong>王小明</strong><span>您好，請問今天有營業嗎？</span></div><small>剛剛</small></button></div></div>;
-}
-
-function AnalyticsPage({ onBack }: { onBack: () => void }) {
-  const [tab,setTab]=useState('總覽');
-  const tabs=['總覽','好友','訊息','聊天','優惠券','集點卡'];
-  return <div className="oa-mobile-screen official-feature-screen"><Header title="分析" onBack={onBack}/><div className="official-horizontal-tabs">{tabs.map(x=><button key={x} className={tab===x?'active':''} onClick={()=>setTab(x)}>{x}</button>)}</div><div className="official-feature-body"><div className="analysis-card-grid"><section><span>好友</span><strong>12</strong></section><section><span>訊息則數</span><strong>9</strong></section><section><span>開封率</span><strong>32%</strong></section><section><span>點擊率</span><strong>8%</strong></section></div><section className="official-form-section"><h3>{tab}趨勢</h3><div className="analysis-bars">{[35,50,42,70,58,82,76].map((h,i)=><i key={i} style={{height:h+'%'}}/>)}</div></section></div></div>;
-}
-
-function NotificationsPage({ onBack }: { onBack: () => void }) {
-  const [all,setAll]=useState(true);
-  const [chat,setChat]=useState(true);
-  const [system,setSystem]=useState(true);
-  return <div className="oa-mobile-screen official-feature-screen"><Header title="提醒" onBack={onBack}/><div className="official-feature-body"><section className="official-form-section"><label className="official-switch-row"><span>允許 LINE 官方帳號應用程式通知</span><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/></label><label className="official-switch-row"><span>聊天通知</span><input type="checkbox" checked={chat} onChange={e=>setChat(e.target.checked)}/></label><label className="official-switch-row"><span>系統通知</span><input type="checkbox" checked={system} onChange={e=>setSystem(e.target.checked)}/></label></section><section className="official-list-button"><Bell/><span>通知音</span><ChevronRight/></section><section className="official-list-button"><UserPlus/><span>接收提醒的帳號</span><ChevronRight/></section></div></div>;
+  const [tool, setTool] = useState<FriendTool | null>(null);
+  return <FriendGrowthPage tool={tool} onSelect={setTool} onBack={onBack} />;
 }
