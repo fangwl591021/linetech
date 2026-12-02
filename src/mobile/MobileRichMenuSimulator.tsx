@@ -496,7 +496,7 @@ export function MobileRichMenuSimulator() {
           )}
         </section>
 
-        <aside className="mobile-teaching-panel">
+        <aside className="mobile-teaching-panel" aria-label="教學輔助區" tabIndex={0}>
           <span className="teacher-only">教學輔助區・非 LINE 官方畫面</span>
           {page==='feature'&&activeFeature==='addfriend'?<FriendGrowthPractice tool={friendTool} onSelect={setFriendTool} onCoupon={()=>openFeature('coupon')}/>:page==='feature'&&activeFeature==='autoreply'?<><h2>自動回應訊息｜操作與測試</h2><p>先建立標題、選擇回應類型並登錄關鍵字，點「下一步」設定訊息，啟用後在右側測試。</p><div className="mobile-teaching-note"><strong>目前回應設定</strong><span>全域自動回應：{training.autoEnabled?'開啟':'關閉'}・已啟用規則：{training.rules.filter(r=>r.enabled).length} 筆</span>{training.rules.filter(r=>r.enabled).map(r=><span key={r.id}>{r.title||r.keyword||'自動回應'}：{(r.keywords??(r.keyword?[r.keyword]:[])).join('、')||'未登錄關鍵字'}</span>)}</div><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer">LINE 官方操作手冊</a><details className="auto-reference"><summary>畫面依據與驗證範圍</summary><p>列表及建立頁依 2026.11.25 台灣 iOS 實機截圖重製。Default 初始停用，未見實際回覆內容。指定日期或時間、後續訊息設定頁及右上狀態選單仍待台灣實機核對。</p><a href="https://www.lycbiz.com/jp/manual/OfficialAccountManager/Auto-response-messages/" target="_blank" rel="noreferrer">日本官方手冊（未核對頁面參考）</a><a href="https://tw.linebiz.com/skill/courses/oafeature/line-oa-auto-reply/" target="_blank" rel="noreferrer">台灣官方課程</a></details></>:page==='feature'&&activeFeature==='welcome'?<><h2>加入好友的歡迎訊息｜測試</h2><p>儲存歡迎訊息後，點「模擬加入好友」確認顧客端收到的內容。</p></>:page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?<><h2>手機版圖文選單｜操作與測試</h2><p>管理列表及內容設定（1/3）依 2026.11.25 台灣 iOS 實機截圖重製；後續設定頁仍為教學模擬。</p>
             <ol className="menu-training-steps">

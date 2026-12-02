@@ -713,3 +713,84 @@ button.official-list-button{cursor:pointer}
 .menu-device .menu-step1-screen .mobile-next-area>button{height:46px;border-radius:5px;background:#06c755;color:#fff;font-size:16px;font-weight:800}
 .menu-device .menu-step1-screen .mobile-next-area>button:disabled{background:#e9e9e9;color:#b3b3b3}
 @media(max-height:850px){.menu-device .menu-step1-screen .mobile-next-area{padding:12px 15px 19px}.menu-device .menu-tw-create{padding-bottom:20px}}
+
+.mobile-teaching-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mobile-teaching-panel:focus-visible {
+  outline: 2px solid #178849;
+  outline-offset: -3px;
+}
+
+@media (min-width: 840px) and (min-height: 480px) {
+  .mobile-training-stage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .mobile-training-head,
+  .mobile-training-layout {
+    width: 100%;
+  }
+
+  .mobile-training-layout {
+    grid-template-columns: 376px minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+    max-height: 812px;
+  }
+
+  .mobile-training-layout > .oa-mobile-device {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .mobile-teaching-panel {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .menu-device .mobile-picker-sheet {
+    overscroll-behavior-y: contain;
+  }
+}
+
+@media (max-width: 839px) {
+  .mobile-training-stage {
+    padding: 18px 16px 76px;
+  }
+
+  .mobile-training-head,
+  .mobile-training-layout {
+    max-width: 480px;
+  }
+
+  .mobile-training-head {
+    gap: 12px;
+  }
+
+  .mobile-training-head strong {
+    font-size: clamp(17px, 5vw, 22px);
+  }
+
+  .mobile-training-head button {
+    flex-shrink: 0;
+  }
+
+  .mobile-training-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .mobile-training-layout > .oa-mobile-device {
+    width: 100%;
+  }
+}

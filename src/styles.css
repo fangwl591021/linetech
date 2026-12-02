@@ -11,10 +11,10 @@
   --muted: #777;
 }
 * { box-sizing: border-box; }
-html, body, #root { margin: 0; min-width: 1180px; min-height: 100%; }
+html, body, #root { margin: 0; min-height: 100%; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
-.app-shell { min-height: 100vh; background: #fff; }
+.app-shell { min-width: 1180px; min-height: 100vh; background: #fff; }
 .topbar { height: 66px; display: flex; align-items: center; border-bottom: 1px solid #ddd; padding: 0 24px; gap: 30px; background: #fff; }
 .brand-lockup { display: flex; align-items: center; gap: 5px; width: 165px; }
 .line-wordmark { font-weight: 900; font-size: 29px; letter-spacing: -2px; }

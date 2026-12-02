@@ -248,6 +248,75 @@ test('RC7.1 actual wheel scroll reaches the final share-image setting with fixed
   await expect.poll(()=>scroll.evaluate(e=>Math.abs(e.scrollHeight-e.clientHeight-e.scrollTop))).toBeLessThan(3);
 });
 
+test('mobile teaching scrolls the instructions and handset independently', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('.mobile-home-grid').getByRole('button', { name: '圖文選單', exact: true }).click();
+  await page.locator('.mobile-fixed-action button').click();
+  await page.getByRole('button', { name: '選擇版型', exact: true }).click();
+  await page.locator('.mobile-picker-tabs').getByRole('button', { name: '大', exact: true }).click();
+  await expect(page.locator('.mobile-template-thumb')).toHaveCount(7);
+
+  const handset = page.locator('.mobile-picker-sheet');
+  const teaching = page.locator('.mobile-teaching-panel');
+  const select = page.locator('.mobile-picker-actions .select');
+  const customerInput = teaching.getByRole('textbox', { name: '顧客訊息', exact: true });
+  const scrollTop = locator => locator.evaluate(element => element.scrollTop);
+  const distanceToEnd = locator => locator.evaluate(element =>
+    element.scrollHeight - element.clientHeight - element.scrollTop
+  );
+  const leftBefore = await scrollTop(handset);
+  const pageBefore = await page.evaluate(() => window.scrollY);
+  const footerBefore = await select.boundingBox();
+  expect(footerBefore).not.toBeNull();
+  expect(await distanceToEnd(teaching)).toBeGreaterThan(0);
+  expect(await distanceToEnd(handset)).toBeGreaterThan(0);
+
+  await teaching.hover({ position: { x: 12, y: 180 } });
+  await page.mouse.wheel(0, 6000);
+  await expect.poll(() => distanceToEnd(teaching)).toBeLessThan(2);
+  await expect(customerInput).toBeInViewport({ ratio: 1 });
+  const rightAtBottom = await scrollTop(teaching);
+  expect(rightAtBottom).toBeGreaterThan(0);
+  expect(await scrollTop(handset)).toBe(leftBefore);
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageBefore);
+
+  await handset.hover({ position: { x: 20, y: 170 } });
+  await page.mouse.wheel(0, 6000);
+  await expect.poll(() => distanceToEnd(handset)).toBeLessThan(2);
+  const leftAtBottom = await scrollTop(handset);
+  expect(leftAtBottom).toBeGreaterThan(leftBefore);
+  expect(await scrollTop(teaching)).toBe(rightAtBottom);
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageBefore);
+  const footerAfter = await select.boundingBox();
+  expect(Math.abs(footerAfter.y - footerBefore.y)).toBeLessThan(2);
+  await expect(select).toBeInViewport({ ratio: 1 });
+
+  await teaching.hover({ position: { x: 12, y: 180 } });
+  await page.mouse.wheel(0, -6000);
+  await expect.poll(() => scrollTop(teaching)).toBe(0);
+  expect(await scrollTop(handset)).toBe(leftAtBottom);
+
+  await page.locator('.mobile-template-thumb').last().click();
+  await select.click();
+  await expect(page.locator('.mobile-area-label')).toHaveCount(1);
+});
+
+test('mobile teaching stacks the instructions below the handset on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.mobile-home-grid').getByRole('button', { name: '圖文選單', exact: true }).click();
+  await page.locator('.mobile-fixed-action button').click();
+  const handset = await page.locator('.oa-mobile-device').boundingBox();
+  const teaching = page.locator('.mobile-teaching-panel');
+  const instructions = await teaching.boundingBox();
+  expect(instructions.y).toBeGreaterThanOrEqual(handset.y + handset.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  const customerInput = teaching.getByRole('textbox', { name: '顧客訊息', exact: true });
+  await customerInput.scrollIntoViewIfNeeded();
+  await expect(customerInput).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+});
+
 test('rich menu original preset entry and all twelve layouts remain usable on shorter viewport',async({page})=>{
   await page.setViewportSize({width:1440,height:780});
   await page.locator('.mobile-home-grid > button').nth(9).click();
