@@ -82,20 +82,24 @@ async function stripedBackground(page, name, height, colors) {
   return { name, mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') };
 }
 
+async function readArtworkColors(artwork, samplePositions) {
+  return artwork.evaluate((element, positions) => {
+    let canvas = element;
+    if (!(element instanceof HTMLCanvasElement)) {
+      if (!element.complete || !element.naturalWidth) return [];
+      canvas = document.createElement('canvas');
+      canvas.width = element.naturalWidth;
+      canvas.height = element.naturalHeight;
+      canvas.getContext('2d').drawImage(element, 0, 0);
+    }
+    const context = canvas.getContext('2d');
+    return positions.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3));
+  }, samplePositions);
+}
+
 async function expectArtworkColors(artwork, samplePositions, colors) {
   await expect.poll(async () => {
-    const pixels = await artwork.evaluate((element, positions) => {
-      let canvas = element;
-      if (!(element instanceof HTMLCanvasElement)) {
-        if (!element.complete || !element.naturalWidth) return [];
-        canvas = document.createElement('canvas');
-        canvas.width = element.naturalWidth;
-        canvas.height = element.naturalHeight;
-        canvas.getContext('2d').drawImage(element, 0, 0);
-      }
-      const context = canvas.getContext('2d');
-      return positions.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3));
-    }, samplePositions);
+    const pixels = await readArtworkColors(artwork, samplePositions);
     return pixels.map((pixel, index) => pixel.every((channel, i) => Math.abs(channel - colors[index][i]) <= 4));
   }).toEqual(colors.map(() => true));
 }
@@ -249,6 +253,91 @@ test('closing the generator discards unapplied edits and reopening keeps the app
   await page.getByRole('button', { name: '選單生成器', exact: true }).click();
   await expect(generatorFrame(page).locator('#itemLabel')).toHaveValue('原本選單');
   await expect(generatorFrame(page).locator('#actionValue')).toHaveValue('原本訊息');
+});
+
+test('the overall style reaches all six cells and individual button styles survive download and reopening', async ({ page }) => {
+  await desktopEditor(page);
+  const frame = await openGenerator(page, '森日・咖啡時光');
+  const canvas = frame.locator('#mainCanvas');
+  const samples = [[100, 90], [930, 90], [1770, 90], [100, 933], [930, 933], [1770, 933]];
+  const original = await readArtworkColors(canvas, samples);
+  await frame.locator('#style').selectOption('dark');
+  const dark = await readArtworkColors(canvas, samples);
+  for (const [index, color] of dark.entries()) {
+    const channelChange = color.reduce((difference, value, channel) => difference + Math.abs(value - original[index][channel]), 0);
+    expect(channelChange).toBeGreaterThan(30);
+  }
+
+  await frame.locator('#hitLayer .hit').nth(1).click();
+  await expect(frame.locator('#itemLabel')).toHaveValue('線上訂位');
+  const itemStyle = frame.getByRole('combobox', { name: '按鈕風格', exact: true });
+  const itemBackground = frame.locator('#itemColor_panel');
+  await expect(itemStyle).toHaveValue('');
+  await itemStyle.selectOption('paper');
+  const paper = await readArtworkColors(canvas, samples);
+  expect(paper[1]).not.toEqual(dark[1]);
+  expect(paper.filter((_, index) => index !== 1)).toEqual(dark.filter((_, index) => index !== 1));
+
+  await itemBackground.fill('#346ea8');
+  await expectArtworkColors(canvas, samples, dark.map((color, index) => index === 1 ? [52, 110, 168] : color));
+  await frame.getByRole('button', { name: '還原風格配色', exact: true }).click();
+  await expect(itemStyle).toHaveValue('paper');
+  await expectArtworkColors(canvas, samples, paper);
+  await itemBackground.fill('#346ea8');
+  await frame.locator('#itemColor_ink').fill('#f3de88');
+  await frame.locator('#itemColor_accent').fill('#d83f87');
+
+  const tabs = frame.locator('#itemTabs .item-tab');
+  await tabs.nth(4).click();
+  await expect(frame.locator('#itemLabel')).toHaveValue('門市資訊');
+  await expect(itemStyle).toHaveValue('');
+  await itemBackground.fill('#ad2c4b');
+  const recolored = [...dark];
+  recolored[1] = [52, 110, 168];
+  recolored[4] = [173, 44, 75];
+  await expectArtworkColors(canvas, samples, recolored);
+
+  await frame.locator('#exportBtn').click();
+  await frame.locator('#exportFormat').selectOption('image/png');
+  const downloadPromise = page.waitForEvent('download');
+  await frame.locator('#downloadImage').click();
+  const download = await downloadPromise;
+  expect(await download.failure()).toBeNull();
+  expect(download.suggestedFilename()).toMatch(/\.png$/);
+  const bytes = await readFile(await download.path());
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2500, 1686]);
+  expect(bytes.length).toBeLessThan(1000000);
+  const downloadedColors = await page.evaluate(async ({ base64, positions }) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + base64;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return positions.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3));
+  }, { base64: bytes.toString('base64'), positions: samples });
+  expect(downloadedColors).toEqual(await readArtworkColors(canvas, samples));
+  await frame.locator('#closeExport').click();
+
+  await applyGenerator(page, frame);
+  const applied = page.locator('.preview-menu img');
+  await expectImageDimensions(applied, 2500, 1686);
+  await expectArtworkColors(applied, samples, recolored);
+  await page.locator('.editor-toolbar').getByRole('button', { name: '儲存草稿', exact: true }).click();
+  await expect(page.locator('.toast')).toHaveText('已儲存於本機瀏覽器');
+  await page.reload();
+  await page.getByRole('button', { name: '建立圖文選單', exact: true }).click();
+  await page.getByRole('button', { name: '選單生成器', exact: true }).click();
+  const restored = generatorFrame(page);
+  await expect(restored.locator('#style')).toHaveValue('dark');
+  await expectArtworkColors(restored.locator('#mainCanvas'), samples, recolored);
+  await restored.locator('#itemTabs .item-tab').nth(1).click();
+  await expect(restored.locator('#itemStyle')).toHaveValue('paper');
+  await expect(restored.locator('#itemColor_panel')).toHaveValue('#346ea8');
+  await expect(restored.locator('#itemColor_ink')).toHaveValue('#f3de88');
+  await expect(restored.locator('#itemColor_accent')).toHaveValue('#d83f87');
 });
 
 test('desktop action and chat-bar edits survive reopening the generator for a visual change', async ({ page }) => {

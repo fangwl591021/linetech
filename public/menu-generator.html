@@ -22,6 +22,9 @@
 .menu-background-controls p { margin: 0; }
 .menu-background-controls + #phoneWrapper .canvas-shell { margin-top: 16px; }
 .menu-background-controls + #phoneWrapper.phone-wrap .canvas-shell { margin-top: 0; }
+.item-look { min-width: 0; margin: 4px 0 16px; padding: 10px 12px 6px; border: 1px solid var(--line); border-radius: 10px; }
+.item-look legend { padding: 0 5px; font-size: 13px; font-weight: 700; }
+.item-look .mini-btn { margin-top: 5px; }
 #editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .studio-top { padding-right: 0; }
 .studio { grid-column: 1 / -1; }
@@ -139,6 +142,8 @@
   .field { font-size: 14px; }
   .field input:not([type="checkbox"]), .field select, .field textarea, #exportFormat { min-height: 44px; font-size: 16px; }
   .field input[type="range"], .menu-background-fade input { min-height: 36px; }
+  .item-look .color-grid input { min-height: 44px; }
+  .item-look .color-grid label { font-size: 12px; }
   .item-tabs { gap: 4px; }
   .item-tab { width: 44px; font-size: 14px; }
   .layout-btn { font-size: 12px; }
@@ -198,7 +203,27 @@
   <button type="button" class="quiet" data-edit-jump="backgroundHeading">背景圖片</button>
   <button type="button" class="quiet" data-edit-jump="itemHeading">按鈕內容</button>
 </nav>
-<aside class="panel"><h2 id="designHeading" tabindex="-1">整體設計</h2><label class="field">LINE 帳號名稱<input id="brand" maxlength="28"></label><p class="small">帳號名稱顯示於手機預覽。圖片使用滿版格位，不預留標頭或外框。</p><div class="two-col"><label class="field">選單尺寸<select id="size"><option value="large">大 · 2500 × 1686</option><option value="small">小 · 2500 × 843</option></select></label><label class="field">設計風格<select id="style"><option value="botanical">自然植感</option><option value="paper">溫柔紙感</option><option value="minimal">簡約留白</option><option value="dark">深色質感</option><option value="playful">活力幾何</option><option value="wave">流線波紋</option><option value="gradient">柔彩漸層</option><option value="editorial">俐落編輯</option></select></label></div><label class="field">中文字型<select id="font"><option value="sans">現代黑體</option><option value="serif">優雅明體</option></select></label><label class="field">文字大小 <span id="fontScaleValue">100%</span><input id="fontScale" type="range" min="75" max="135" step="5" value="100"></label><h3>LINE OA 版型</h3><div class="layout-buttons" id="layoutButtons"></div><p class="small">點擊區域依所選 LINE OA 版型固定。請在官方後台選擇相同版型。</p><h3>品牌色彩</h3><div id="colorFields" class="color-grid"></div><h3>LINE 選單設定</h3><label class="field">聊天列顯示文字<input id="chatBarText" maxlength="14" placeholder="開啟選單"></label><label class="field"><input id="defaultOpen" type="checkbox" checked> 預設展開選單</label><p class="small">在官方後台上傳圖片後，請逐格設定點擊動作。</p></aside>
+<aside class="panel">
+  <h2 id="designHeading" tabindex="-1">整體設計</h2>
+  <label class="field">LINE 帳號名稱<input id="brand" maxlength="28"></label>
+  <p class="small">帳號名稱顯示於手機預覽。圖片使用滿版格位，不預留標頭或外框。</p>
+  <div class="two-col">
+    <label class="field">選單尺寸<select id="size"><option value="large">大 · 2500 × 1686</option><option value="small">小 · 2500 × 843</option></select></label>
+    <label class="field">整體風格<select id="style" aria-describedby="styleHelp"></select></label>
+  </div>
+  <p class="small" id="styleHelp">切換整體風格會更新共用色彩。可在「按鈕內容」為各格設定風格與顏色。</p>
+  <label class="field">中文字型<select id="font"><option value="sans">現代黑體</option><option value="serif">優雅明體</option></select></label>
+  <label class="field">文字大小 <span id="fontScaleValue">100%</span><input id="fontScale" type="range" min="75" max="135" step="5" value="100"></label>
+  <h3>LINE OA 版型</h3>
+  <div class="layout-buttons" id="layoutButtons"></div>
+  <p class="small">點擊區域依所選 LINE OA 版型固定。請在官方後台選擇相同版型。</p>
+  <h3>品牌色彩</h3>
+  <div id="colorFields" class="color-grid"></div>
+  <h3>LINE 選單設定</h3>
+  <label class="field">聊天列顯示文字<input id="chatBarText" maxlength="14" placeholder="開啟選單"></label>
+  <label class="field"><input id="defaultOpen" type="checkbox" checked> 預設展開選單</label>
+  <p class="small">在官方後台上傳圖片後，請逐格設定點擊動作。</p>
+</aside>
 <div class="workspace"><div class="preview-top"><span id="dimensions"></span><div class="segmented"><button id="designView" class="active">設計畫布</button><button id="phoneView">手機預覽</button></div></div>
 <div class="menu-background-controls" aria-label="背景圖片設定">
   <h2 id="backgroundHeading" class="mobile-background-heading" tabindex="-1">背景圖片</h2>
@@ -213,8 +238,32 @@
   </label>
   <p class="small">圖片會置中裁切以填滿選單，可上傳 12 MB 以內的 JPG、PNG 或 WebP 素材。</p>
 </div>
-<div id="phoneWrapper"><div class="phone-head hidden" id="phoneHead">‹　<span id="phoneBrand">品牌名稱</span>　☰</div><div class="phone-chat hidden" id="phoneChat"><span class="bubble">歡迎加入！點擊下方選單，探索更多品牌資訊。</span></div><div class="canvas-shell" id="canvasShell"><canvas id="mainCanvas" width="2500" height="1686" aria-label="圖文選單設計預覽"></canvas><div id="hitLayer" class="hit-layer"></div></div><div class="phone-bar hidden" id="phoneBar">⌨　　開啟選單　⌃</div></div><p class="preview-hint" id="previewHint">點選畫布上的區塊，編輯文字、圖示與動作。</p><div style="text-align:center"><label class="small"><input id="showAreas" type="checkbox"> 顯示點擊區域</label></div><div id="validationNotice" class="notice hidden"></div></div>
-<aside class="panel right"><h2 id="itemHeading" tabindex="-1">按鈕內容</h2><div class="item-tabs" id="itemTabs"></div><div><label class="field">主標題<input id="itemLabel" maxlength="24"></label><label class="field">副標題<input id="itemSub" maxlength="50"></label><label class="field">圖示</label><div id="iconSelect" class="icon-select"></div><label class="upload-label" style="margin-top:13px">＋ 上傳這個按鈕的照片<input type="file" id="itemUpload" accept="image/png,image/jpeg,image/webp"></label><button class="mini-btn" id="removeItemImage">移除按鈕照片</button><label class="field">照片縮放<input id="imageZoom" type="range" min="100" max="220" step="5" value="100"></label></div><div><label class="field">點擊動作<select id="actionType"><option value="message">傳送文字訊息</option><option value="uri">開啟連結 / 電話</option></select></label><label class="field"><span id="actionValueLabel">傳送的訊息</span><textarea id="actionValue" maxlength="300"></textarea></label><p class="small" id="actionHelp">點擊後，使用者會傳送這段文字給官方帳號。</p></div></aside>
+<div id="phoneWrapper"><div class="phone-head hidden" id="phoneHead">‹　<span id="phoneBrand">品牌名稱</span>　☰</div><div class="phone-chat hidden" id="phoneChat"><span class="bubble">歡迎加入！點擊下方選單，探索更多品牌資訊。</span></div><div class="canvas-shell" id="canvasShell"><canvas id="mainCanvas" width="2500" height="1686" aria-label="圖文選單設計預覽"></canvas><div id="hitLayer" class="hit-layer"></div></div><div class="phone-bar hidden" id="phoneBar">⌨　　開啟選單　⌃</div></div><p class="preview-hint" id="previewHint">點選畫布上的區塊，編輯外觀、文字與動作。</p><div style="text-align:center"><label class="small"><input id="showAreas" type="checkbox"> 顯示點擊區域</label></div><div id="validationNotice" class="notice hidden"></div></div>
+<aside class="panel right">
+  <h2 id="itemHeading" tabindex="-1">按鈕內容</h2>
+  <div class="item-tabs" id="itemTabs"></div>
+  <div>
+    <label class="field">主標題<input id="itemLabel" maxlength="24"></label>
+    <label class="field">副標題<input id="itemSub" maxlength="50"></label>
+    <fieldset class="item-look">
+      <legend>按鈕外觀</legend>
+      <label class="field">按鈕風格<select id="itemStyle"><option value="">沿用整體風格</option></select></label>
+      <div id="itemColorFields" class="color-grid"></div>
+      <p class="small" id="itemBackgroundHelp" hidden>自訂底色會蓋住這格的共用背景圖。</p>
+      <button class="mini-btn" id="resetItemColors" type="button" disabled>還原風格配色</button>
+    </fieldset>
+    <label class="field">圖示</label>
+    <div id="iconSelect" class="icon-select"></div>
+    <label class="upload-label" style="margin-top:13px">＋ 上傳這個按鈕的照片<input type="file" id="itemUpload" accept="image/png,image/jpeg,image/webp"></label>
+    <button class="mini-btn" id="removeItemImage">移除按鈕照片</button>
+    <label class="field">照片縮放<input id="imageZoom" type="range" min="100" max="220" step="5" value="100"></label>
+  </div>
+  <div>
+    <label class="field">點擊動作<select id="actionType"><option value="message">傳送文字訊息</option><option value="uri">開啟連結 / 電話</option></select></label>
+    <label class="field"><span id="actionValueLabel">傳送的訊息</span><textarea id="actionValue" maxlength="300"></textarea></label>
+    <p class="small" id="actionHelp">點擊後，使用者會傳送這段文字給官方帳號。</p>
+  </div>
+</aside>
 </div>
 <div class="studio-actions" role="group" aria-label="完成選單">
   <button type="button" class="btn primary" id="exportBtn">下載作品</button>
@@ -468,6 +517,15 @@ const ICONS={home:'M3 10 12 3 21 10 M5 9v12h5v-7h4v7h5V9',calendar:'M5 5h14v16H5
 const $=id=>document.getElementById(id), clone=v=>JSON.parse(JSON.stringify(v));
 const W = 2500;
 const HEIGHTS = { large: 1686, small: 843 };
+const STYLE_PRESETS = Object.fromEntries(Object.entries({
+  botanical: '自然植感', paper: '溫柔紙感', minimal: '簡約留白', dark: '深色質感',
+  playful: '活力幾何', wave: '流線波紋', gradient: '柔彩漸層', editorial: '俐落編輯'
+}).map(([style, label]) => [
+  style, { label, palette: MENU_TEMPLATES.find(template => template.style === style).palette }
+]));
+const BRAND_COLORS = { bg: '背景', panel: '按鈕', ink: '文字', accent: '重點色', muted: '副文字' };
+const ITEM_COLORS = { panel: '底色', ink: '文字', accent: '圖示與裝飾' };
+const isColor = color => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color);
 const KEY = 'linetech.menu-atelier.draft.v1';
 const MIGRATED_DRAFT_MESSAGE = '已將舊草稿調整為 LINE OA 官方版型，請確認圖片與點擊動作。';
 const third = 1 / 3;
@@ -503,6 +561,7 @@ const LAYOUT_BY_COUNT = {
 const areaLabel = index => String.fromCharCode(65 + index);
 let state=null, activeItem=0, category='全部', phone=false, imageCache=new Map(), drawToken=0, saveTimer, toastTimer, lastFocus;
 const mobileStudio = window.matchMedia('(max-width: 720px)');
+const stackedStudio = window.matchMedia('(max-width: 1150px)');
 let mobileEditScroll = 0;
 const imageUploads = new Map();
 const asBlob = (canvas, type, quality) => new Promise((resolve, reject) => {
@@ -591,25 +650,173 @@ function leaf(ctx,x,y,scale,rot,color){ctx.save();ctx.translate(x,y);ctx.rotate(
 function fitText(ctx,text,cx,y,maxWidth,maxSize,minSize,color,family,weight='650'){let sz=maxSize;ctx.font=`${weight} ${sz}px ${family}`;while(ctx.measureText(text).width>maxWidth&&sz>minSize){sz-=2;ctx.font=`${weight} ${sz}px ${family}`}if(ctx.measureText(text).width>maxWidth){let chars=Array.from(text);while(chars.length&&ctx.measureText(chars.join('')+'…').width>maxWidth)chars.pop();text=chars.join('')+'…'}ctx.fillStyle=color;ctx.fillText(text,cx,y)}
 function getImage(src){if(!src)return null;const found=imageCache.get(src);if(found)return found.complete&&found.naturalWidth?found:null;const im=new Image();imageCache.set(src,im);im.onload=()=>{if(state)renderPreview()};im.onerror=()=>toast('有一張圖片無法讀取，請重新上傳。');im.src=src;return null}
 function coverImage(ctx,im,x,y,w,h,zoom=1){const r=Math.max(w/im.naturalWidth,h/im.naturalHeight)*zoom,dw=im.naturalWidth*r,dh=im.naturalHeight*r;ctx.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
-function renderMenu(canvas,s){let ctx=canvas.getContext('2d'),H=HEIGHTS[s.size],scale=canvas.width/W;canvas.height=Math.round(H*scale);ctx.save();ctx.scale(scale,scale);const p=s.palette;ctx.fillStyle=p.bg;ctx.fillRect(0,0,W,H);if(s.style==='gradient'){let g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,p.bg);g.addColorStop(1,p.accent);ctx.globalAlpha=.25;ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}if(s.style==='botanical'){ctx.globalAlpha=.24;leaf(ctx,2230,H-170,2.5,-.4,p.accent);leaf(ctx,50,100,1.4,2.2,p.accent);ctx.globalAlpha=1}if(s.style==='playful'){ctx.fillStyle=p.accent;ctx.globalAlpha=.1;ctx.beginPath();ctx.arc(W-30,100,330,0,Math.PI*2);ctx.fill();ctx.fillRect(0,H-170,290,170);ctx.globalAlpha=1}if(s.style==='wave'){ctx.globalAlpha=.11;ctx.fillStyle=p.accent;ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,H-320);ctx.bezierCurveTo(700,H-600,1300,H+150,2500,H-280);ctx.lineTo(2500,H);ctx.closePath();ctx.fill();ctx.globalAlpha=1}if(s.style==='paper'){ctx.fillStyle=p.ink;ctx.globalAlpha=.045;for(let i=0;i<500;i++){let x=(i*7919)%W,y=(i*1543)%H;ctx.fillRect(x,y,2,2)}ctx.globalAlpha=1}if(s.bgImage){let im=getImage(s.bgImage);if(im){coverImage(ctx,im,0,0,W,H);ctx.fillStyle=p.bg;ctx.globalAlpha=s.bgFade/100;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}}
-const family=s.font==='serif'?'"Noto Serif TC","PMingLiU",serif':'"Noto Sans TC","Microsoft JhengHei",sans-serif';ctx.textBaseline='middle';
-s.items.forEach((it,i)=>{const a=s.areas[i];if(!a)return;const {x,y,width:w,height:h}=a;ctx.save();roundRect(ctx,x,y,w,h,0);ctx.clip();const featured=(s.layout==='large-4-top'&&i===0)||(s.style==='dark'&&i===0);ctx.fillStyle=featured?p.accent:p.panel;ctx.fillRect(x,y,w,h);ctx.save();if(s.style==='botanical'){ctx.globalAlpha=.14;leaf(ctx,x+w*.87,y+h*.84,Math.min(w,h)/480,-.45,p.accent)}if(s.style==='paper'){ctx.globalAlpha=.065;ctx.fillStyle=p.ink;for(let k=0;k<90;k++)ctx.fillRect(x+(k*7919)%w,y+(k*1543)%h,2,2)}if(s.style==='playful'){ctx.globalAlpha=.09;ctx.fillStyle=p.accent;ctx.beginPath();ctx.arc(x+w,y+h,w*.28,0,Math.PI*2);ctx.fill();ctx.fillRect(x,y,65,65)}if(s.style==='wave'){ctx.globalAlpha=.1;ctx.fillStyle=p.accent;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x,y+h*.82);ctx.bezierCurveTo(x+w*.35,y+h*.58,x+w*.65,y+h*1.1,x+w,y+h*.76);ctx.lineTo(x+w,y+h);ctx.fill()}if(s.style==='gradient'){ctx.globalAlpha=.15;const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,p.panel);g.addColorStop(1,p.accent);ctx.fillStyle=g;ctx.fillRect(x,y,w,h)}ctx.restore();if(s.bgImage){const bg=getImage(s.bgImage);if(bg){coverImage(ctx,bg,0,0,W,H);ctx.fillStyle=p.panel;ctx.globalAlpha=s.bgFade/100;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1}}let img=getImage(it.image);if(img){coverImage(ctx,img,x,y,w,h,(it.zoom||100)/100);ctx.fillStyle='#0c1a18';ctx.globalAlpha=.5;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1}let ink=img?'#ffffff':featured?contrast(p.accent):p.ink,muted=img?'#ffffff':featured?ink:p.muted;const wide=w>h*2,compact=h<440;const contentScale=Math.min(w/750,h/590);const f=(s.fontScale||100)/100;
-if (wide) {
-  const iconSize = Math.min(190, h * .39);
-  const titleSize = Math.min(86, h * .28) * f;
-  const subtitleSize = Math.min(32, h * .15) * f;
-  const gap = Math.min(60, h * .15);
-  ctx.font = '650 ' + titleSize + 'px ' + family;
-  const titleWidth = ctx.measureText(it.label).width;
-  ctx.font = '400 ' + subtitleSize + 'px ' + family;
-  const textWidth = Math.min(w - iconSize - gap - 100, Math.max(titleWidth, ctx.measureText(it.sub || '').width));
-  const start = x + (w - iconSize - gap - textWidth) / 2;
-  icon(ctx, it.icon, start, y + (h - iconSize) / 2, iconSize, ink);
-  ctx.textAlign = 'left';
-  fitText(ctx, it.label, start + iconSize + gap, y + h * .43, textWidth, titleSize, 28, ink, family);
-  fitText(ctx, it.sub || '', start + iconSize + gap, y + h * .64, textWidth, subtitleSize, 18, muted, family, '400');
-}else{let is=Math.max(60,Math.min(260,220*contentScale));let cy=y+h*.53;if(s.style!=='editorial'){ctx.fillStyle=ink;ctx.globalAlpha=.07;ctx.beginPath();ctx.arc(x+w/2,cy,is*.86,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}icon(ctx,it.icon,x+w/2-is/2,cy-is/2,is,ink);ctx.textAlign='center';fitText(ctx,it.label,x+w/2,y+h*.20,w-65,Math.min(90,82*contentScale)*f,30,ink,family);fitText(ctx,it.sub||'',x+w/2,y+h*(compact?.81:.81),w-65,Math.min(36,34*contentScale)*f,18,muted,family,'400')}ctx.restore()});ctx.save();ctx.strokeStyle=p.accent;ctx.lineWidth=14;ctx.beginPath();s.areas.forEach(a=>{if(a.x>0){ctx.moveTo(a.x,a.y);ctx.lineTo(a.x,a.y+a.height)}if(a.y>0){ctx.moveTo(a.x,a.y);ctx.lineTo(a.x+a.width,a.y)}});ctx.stroke();ctx.restore();ctx.restore();return canvas}
-function contrast(hex){let c=hex.replace('#',''),rgb=[0,2,4].map(x=>parseInt(c.slice(x,x+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.34?'#20372a':'#ffffff'}
+function luminance(hex) {
+  const [red, green, blue] = [1, 3, 5].map(start => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+  });
+  return red * .2126 + green * .7152 + blue * .0722;
+}
+
+function itemAppearance(design, item, index, hasPhoto = Boolean(item.image)) {
+  const style = item.style || design.style;
+  const palette = item.style ? STYLE_PRESETS[style].palette : design.palette;
+  const featured = !item.style && index === 0 && (design.layout === 'large-4-top' || style === 'dark');
+  const colors = item.colors || {};
+  const panel = colors.panel ?? (featured ? palette.accent : palette.panel);
+  let ink = featured ? (luminance(panel) > .34 ? '#20372a' : '#ffffff') : palette.ink;
+  if (colors.panel) {
+    const baseLight = luminance(panel);
+    const inkLight = luminance(ink);
+    const ratio = (Math.max(baseLight, inkLight) + .05) / (Math.min(baseLight, inkLight) + .05);
+    if (ratio < 4.5) ink = baseLight > .179 ? '#000000' : '#ffffff';
+  }
+  ink = colors.ink ?? (hasPhoto ? '#ffffff' : ink);
+  return {
+    style, panel, tint: colors.panel ?? palette.panel, ink,
+    muted: hasPhoto || featured || colors.ink || colors.panel ? ink : palette.muted,
+    accent: colors.accent ?? palette.accent,
+    textureInk: colors.ink ?? palette.ink,
+    iconInk: colors.accent ?? ink
+  };
+}
+
+function drawCellTexture(ctx, { style, accent, textureInk, tint }, { x, y, width: w, height: h }) {
+  ctx.save();
+  ctx.fillStyle = accent;
+  switch (style) {
+    case 'botanical':
+      ctx.globalAlpha = .14;
+      leaf(ctx, x + w * .87, y + h * .84, Math.min(w, h) / 480, -.45, accent);
+      break;
+    case 'paper':
+      ctx.globalAlpha = .065;
+      ctx.fillStyle = textureInk;
+      for (let spot = 0; spot < 90; spot++) ctx.fillRect(x + (spot * 7919) % w, y + (spot * 1543) % h, 2, 2);
+      break;
+    case 'playful':
+      ctx.globalAlpha = .09;
+      ctx.beginPath();
+      ctx.arc(x + w, y + h, w * .28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x, y, 65, 65);
+      break;
+    case 'wave':
+      ctx.globalAlpha = .1;
+      ctx.beginPath();
+      ctx.moveTo(x, y + h);
+      ctx.lineTo(x, y + h * .82);
+      ctx.bezierCurveTo(x + w * .35, y + h * .58, x + w * .65, y + h * 1.1, x + w, y + h * .76);
+      ctx.lineTo(x + w, y + h);
+      ctx.fill();
+      break;
+    case 'gradient': {
+      const gradient = ctx.createLinearGradient(x, y, x + w, y + h);
+      gradient.addColorStop(0, tint);
+      gradient.addColorStop(1, accent);
+      ctx.globalAlpha = .15;
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x, y, w, h);
+      break;
+    }
+  }
+  ctx.restore();
+}
+
+function renderMenu(canvas, design) {
+  const ctx = canvas.getContext('2d');
+  const height = HEIGHTS[design.size];
+  const scale = canvas.width / W;
+  canvas.height = Math.round(height * scale);
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.fillStyle = design.palette.bg;
+  ctx.fillRect(0, 0, W, height);
+  const background = getImage(design.bgImage);
+  const family = design.font === 'serif' ? '"Noto Serif TC","PMingLiU",serif' : '"Noto Sans TC","Microsoft JhengHei",sans-serif';
+  const fontScale = (design.fontScale || 100) / 100;
+  ctx.textBaseline = 'middle';
+
+  design.items.forEach((item, index) => {
+    const area = design.areas[index];
+    if (!area) return;
+    const { x, y, width: w, height: h } = area;
+    const photo = getImage(item.image);
+    const appearance = itemAppearance(design, item, index, Boolean(photo));
+    const { style, panel, tint, ink, muted, iconInk } = appearance;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.fillStyle = panel;
+    ctx.fillRect(x, y, w, h);
+    drawCellTexture(ctx, appearance, area);
+    if (background && !item.colors?.panel) {
+      coverImage(ctx, background, 0, 0, W, height);
+      ctx.fillStyle = tint;
+      ctx.globalAlpha = design.bgFade / 100;
+      ctx.fillRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+    }
+    if (photo) {
+      coverImage(ctx, photo, x, y, w, h, (item.zoom || 100) / 100);
+      ctx.fillStyle = '#0c1a18';
+      ctx.globalAlpha = .5;
+      ctx.fillRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+    }
+
+    if (w > h * 2) {
+      const iconSize = Math.min(190, h * .39);
+      const titleSize = Math.min(86, h * .28) * fontScale;
+      const subtitleSize = Math.min(32, h * .15) * fontScale;
+      const gap = Math.min(60, h * .15);
+      ctx.font = '650 ' + titleSize + 'px ' + family;
+      const titleWidth = ctx.measureText(item.label).width;
+      ctx.font = '400 ' + subtitleSize + 'px ' + family;
+      const textWidth = Math.min(w - iconSize - gap - 100, Math.max(titleWidth, ctx.measureText(item.sub || '').width));
+      const start = x + (w - iconSize - gap - textWidth) / 2;
+      icon(ctx, item.icon, start, y + (h - iconSize) / 2, iconSize, iconInk);
+      ctx.textAlign = 'left';
+      fitText(ctx, item.label, start + iconSize + gap, y + h * .43, textWidth, titleSize, 28, ink, family);
+      fitText(ctx, item.sub || '', start + iconSize + gap, y + h * .64, textWidth, subtitleSize, 18, muted, family, '400');
+    } else {
+      const contentScale = Math.min(w / 750, h / 590);
+      const iconSize = Math.max(60, Math.min(260, 220 * contentScale));
+      const centerX = x + w / 2;
+      const iconY = y + h * .53;
+      if (style !== 'editorial') {
+        ctx.fillStyle = iconInk;
+        ctx.globalAlpha = .07;
+        ctx.beginPath();
+        ctx.arc(centerX, iconY, iconSize * .86, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      icon(ctx, item.icon, centerX - iconSize / 2, iconY - iconSize / 2, iconSize, iconInk);
+      ctx.textAlign = 'center';
+      fitText(ctx, item.label, centerX, y + h * .20, w - 65, Math.min(90, 82 * contentScale) * fontScale, 30, ink, family);
+      fitText(ctx, item.sub || '', centerX, y + h * .81, w - 65, Math.min(36, 34 * contentScale) * fontScale, 18, muted, family, '400');
+    }
+    ctx.restore();
+  });
+  ctx.strokeStyle = design.palette.accent;
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  for (const area of design.areas) {
+    if (area.x > 0) {
+      ctx.moveTo(area.x, area.y);
+      ctx.lineTo(area.x, area.y + area.height);
+    }
+    if (area.y > 0) {
+      ctx.moveTo(area.x, area.y);
+      ctx.lineTo(area.x + area.width, area.y);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+  return canvas;
+}
 function make(tag,classes,text){const el=document.createElement(tag);if(classes)el.className=classes;if(text!==undefined)el.textContent=text;return el}
 function renderGallery(){const q=$('search').value.trim().toLowerCase();$('templateGrid').replaceChildren();let ts=MENU_TEMPLATES.filter(t=>(category==='全部'||t.category===category)&&(!q||[t.name,t.category,t.tag,t.description].join(' ').toLowerCase().includes(q)));$('countLabel').textContent=ts.length+' 個原創範例';$('empty').classList.toggle('hidden',ts.length>0);for(const t of ts){let card=make('button','template-card');card.type='button';card.setAttribute('aria-label','使用 '+t.name+' 版型');let tw=make('div','thumb-wrap');let c=make('canvas');c.width=650;renderMenu(c,fromTemplate(t));tw.append(c,make('span','badge',t.tag));let info=make('div','card-info'),title=make('div','card-title');title.append(make('h3','',t.name),make('span','','↗'));info.append(title,make('p','',t.description));let foot=make('div','card-foot');foot.append(make('span','',t.category+' / '+LAYOUTS[t.layout].label));let sw=make('span','swatches');[t.palette.bg,t.palette.accent,t.palette.ink].forEach(color=>{let i=make('i');i.style.backgroundColor=color;sw.append(i)});foot.append(sw);info.append(foot);card.append(tw,info);card.onclick=()=>openEditor(fromTemplate(t));$('templateGrid').append(card)}}
 function renderLayoutOptions() {
@@ -658,15 +865,18 @@ function init() {
   renderMenu($('heroCanvas'), fromTemplate(MENU_TEMPLATES[0]));
   $('search').oninput = renderGallery;
 
-  for (const [key, text] of Object.entries({ bg: '背景', panel: '按鈕', ink: '文字', accent: '重點色', muted: '副文字' })) {
-    const label = make('label', '', text);
-    const input = make('input');
-    input.type = 'color';
-    input.id = 'color_' + key;
-    input.oninput = () => { state.palette[key] = input.value; changed(); };
-    label.append(input);
-    $('colorFields').append(label);
+  for (const [style, { label }] of Object.entries(STYLE_PRESETS)) {
+    for (const select of [$('style'), $('itemStyle')]) select.add(new Option(label, style));
   }
+  addColorFields($('colorFields'), 'color_', BRAND_COLORS, (key, value) => {
+    state.palette[key] = value;
+    changed();
+  });
+  addColorFields($('itemColorFields'), 'itemColor_', ITEM_COLORS, (key, value) => {
+    const item = state.items[activeItem];
+    (item.colors ??= {})[key] = value;
+    changed();
+  });
   for (const [key, path] of Object.entries(ICONS)) {
     const button = make('button', 'icon-button');
     button.title = key;
@@ -684,13 +894,43 @@ function init() {
   }
   bind();
 }
+function addColorFields(container, prefix, labels, onColor) {
+  for (const [key, text] of Object.entries(labels)) {
+    const label = make('label', '', text);
+    const input = make('input');
+    input.type = 'color';
+    input.id = prefix + key;
+    input.oninput = () => onColor(key, input.value);
+    label.append(input);
+    container.append(label);
+  }
+}
 function bind() {
-  for (const key of ['brand', 'chatBarText', 'font', 'style', 'fontScale', 'bgFade']) {
+  for (const key of ['brand', 'chatBarText', 'font', 'fontScale', 'bgFade']) {
     $(key).oninput = () => {
       state[key] = ['fontScale', 'bgFade'].includes(key) ? Number($(key).value) : $(key).value;
       changed();
     };
   }
+  $('style').onchange = event => {
+    const style = event.target.value;
+    state.style = style;
+    state.palette = { ...STYLE_PRESETS[style].palette };
+    syncBrandColors();
+    changed();
+  };
+  $('itemStyle').onchange = event => {
+    const item = state.items[activeItem];
+    const style = event.target.value;
+    if (style) item.style = style;
+    else delete item.style;
+    changed();
+  };
+  $('resetItemColors').onclick = () => {
+    delete state.items[activeItem].colors;
+    changed();
+    $('itemStyle').focus();
+  };
   $('projectName').oninput = () => { state.name = $('projectName').value; queueSave(); };
   $('defaultOpen').onchange = () => { state.selected = $('defaultOpen').checked; queueSave(); };
   $('size').onchange = () => {
@@ -780,11 +1020,55 @@ function syncControls() {
   for (const key of ['brand', 'size', 'style', 'font', 'fontScale', 'bgFade', 'chatBarText']) $(key).value = state[key];
   $('projectName').value = state.name;
   $('defaultOpen').checked = state.selected;
-  for (const [key, value] of Object.entries(state.palette)) $('color_' + key).value = value;
+  syncBrandColors();
   renderLayoutOptions();
   syncItem();
 }
-function syncItem(){const it=state.items[activeItem];$('itemTabs').replaceChildren();state.items.forEach((v,i)=>{let b=make('button','item-tab'+(i===activeItem?' active':''),areaLabel(i));b.setAttribute('aria-label','編輯按鈕 '+areaLabel(i)+' '+v.label);b.onclick=()=>{activeItem=i;syncItem();renderHitAreas()};$('itemTabs').append(b)});$('itemLabel').value=it.label;$('itemSub').value=it.sub||'';$('actionType').value=it.type;$('actionValue').value=it.value;$('actionValue').maxLength=it.type==='message'?300:10000;$('actionValueLabel').textContent=it.type==='message'?'傳送的訊息':'網址或電話連結';$('actionHelp').textContent=it.type==='message'?'點擊後，使用者會傳送這段文字給官方帳號。':'使用 https://example.com 或 tel:+886912345678。';$('imageZoom').value=it.zoom||100;document.querySelectorAll('.icon-button').forEach(b=>b.classList.toggle('active',b.dataset.icon===it.icon))}
+function syncBrandColors() {
+  for (const [key, value] of Object.entries(state.palette)) $('color_' + key).value = value;
+}
+
+function syncItemAppearance() {
+  const item = state.items[activeItem];
+  const { panel, tint, ink, iconInk } = itemAppearance(state, item, activeItem);
+  $('itemStyle').value = item.style || '';
+  $('itemColor_panel').value = state.bgImage ? tint : panel;
+  $('itemColor_ink').value = ink;
+  $('itemColor_accent').value = iconInk;
+  $('itemBackgroundHelp').hidden = !state.bgImage;
+  $('resetItemColors').disabled = !item.colors;
+}
+
+function syncItem() {
+  const item = state.items[activeItem];
+  const tabs = $('itemTabs');
+  tabs.replaceChildren();
+  state.items.forEach((entry, index) => {
+    const selected = index === activeItem;
+    const button = make('button', 'item-tab' + (selected ? ' active' : ''), areaLabel(index));
+    button.type = 'button';
+    button.setAttribute('aria-label', '編輯按鈕 ' + areaLabel(index) + ' ' + entry.label);
+    button.setAttribute('aria-pressed', String(selected));
+    button.onclick = () => {
+      activeItem = index;
+      syncItem();
+      tabs.children[index].focus({ preventScroll: true });
+      renderHitAreas();
+    };
+    tabs.append(button);
+  });
+  const sendsMessage = item.type === 'message';
+  $('itemLabel').value = item.label;
+  $('itemSub').value = item.sub || '';
+  $('actionType').value = item.type;
+  $('actionValue').value = item.value;
+  $('actionValue').maxLength = sendsMessage ? 300 : 10000;
+  $('actionValueLabel').textContent = sendsMessage ? '傳送的訊息' : '網址或電話連結';
+  $('actionHelp').textContent = sendsMessage ? '點擊後，使用者會傳送這段文字給官方帳號。' : '使用 https://example.com 或 tel:+886912345678。';
+  $('imageZoom').value = item.zoom || 100;
+  document.querySelectorAll('.icon-button').forEach(button => button.classList.toggle('active', button.dataset.icon === item.icon));
+  syncItemAppearance();
+}
 
 
 function changeLayout(id) {
@@ -826,16 +1110,14 @@ function renderHitAreas() {
       activeItem = index;
       syncItem();
       renderHitAreas();
-      if (mobileStudio.matches) {
-        setMobilePane('edit');
-        moveToEditHeading('itemHeading');
-      }
+      if (mobileStudio.matches) setMobilePane('edit');
+      if (stackedStudio.matches) moveToEditHeading('itemHeading');
     };
     layer.append(button);
   });
 }
 function setPhone(v){phone=v;$('phoneWrapper').classList.toggle('phone-wrap',v);['phoneHead','phoneChat','phoneBar'].forEach(id=>$(id).classList.toggle('hidden',!v));$('designView').classList.toggle('active',!v);$('phoneView').classList.toggle('active',v);$('hitLayer').style.pointerEvents=v?'none':'auto';$('hitLayer').style.visibility=v?'hidden':'visible';}
-function changed(){renderPreview();syncImageControls();queueSave()}
+function changed(){renderPreview();syncImageControls();syncItemAppearance();queueSave()}
 function queueSave(){clearTimeout(saveTimer);$('saveStatus').textContent='正在儲存本機草稿…';saveTimer=setTimeout(persistDraft,700)}
 function persistDraft(){if(!state)return;try{localStorage.setItem(KEY,JSON.stringify(state));$('saveStatus').textContent='已自動儲存於此瀏覽器'}catch(e){$('saveStatus').textContent='本機儲存空間不足，請下載草稿'}}
 function safeName(){return(state.name||'LINE圖文選單').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,70)}
@@ -1025,7 +1307,7 @@ async function exportImage() {
 }
 function validateDraft(raw) {
   if (!raw || ![1, 2, 3].includes(raw.schemaVersion) || !Object.hasOwn(HEIGHTS, raw.size) ||
-      !['botanical', 'paper', 'minimal', 'dark', 'playful', 'wave', 'gradient', 'editorial'].includes(raw.style)) {
+      typeof raw.style !== 'string' || !Object.hasOwn(STYLE_PRESETS, raw.style)) {
     throw new Error('這不是相容的 Menu Atelier 草稿。');
   }
   if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > 20 ||
@@ -1054,20 +1336,29 @@ function validateDraft(raw) {
     bgImage: cleanImage(raw.bgImage),
     bgImageName: typeof raw.bgImageName === 'string' && raw.bgImage ? raw.bgImageName.slice(0, 120) : '',
     palette: {},
-    items: raw.items.map((item, index) => ({
-      label: String(item.label || '按鈕 ' + areaLabel(index)).slice(0, 24),
-      sub: String(item.sub || '').slice(0, 50),
-      icon: Object.hasOwn(ICONS, item.icon) ? item.icon : 'star',
-      type: item.type === 'uri' ? 'uri' : 'message',
-      value: String(item.value || '').slice(0, item.type === 'uri' ? 10000 : 300),
-      image: cleanImage(item.image),
-      zoom: Math.max(100, Math.min(220, Number(item.zoom) || 100))
-    })),
+    items: raw.items.map((item, index) => {
+      const colors = {};
+      for (const key of Object.keys(ITEM_COLORS)) {
+        const color = item.colors?.[key];
+        if (isColor(color)) colors[key] = color;
+      }
+      return {
+        label: String(item.label || '按鈕 ' + areaLabel(index)).slice(0, 24),
+        sub: String(item.sub || '').slice(0, 50),
+        icon: Object.hasOwn(ICONS, item.icon) ? item.icon : 'star',
+        type: item.type === 'uri' ? 'uri' : 'message',
+        value: String(item.value || '').slice(0, item.type === 'uri' ? 10000 : 300),
+        image: cleanImage(item.image),
+        zoom: Math.max(100, Math.min(220, Number(item.zoom) || 100)),
+        ...(typeof item.style === 'string' && Object.hasOwn(STYLE_PRESETS, item.style) ? { style: item.style } : {}),
+        ...(Object.keys(colors).length ? { colors } : {})
+      };
+    }),
     areas
   };
-  for (const key of ['bg', 'panel', 'ink', 'accent', 'muted']) {
+  for (const key of Object.keys(BRAND_COLORS)) {
     const color = raw.palette?.[key];
-    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) {
+    if (!isColor(color)) {
       throw new Error('草稿色彩資料不正確。');
     }
     clean.palette[key] = color;
