@@ -340,6 +340,68 @@ test('the overall style reaches all six cells and individual button styles survi
   await expect(restored.locator('#itemColor_accent')).toHaveValue('#d83f87');
 });
 
+test('button background scope switches between the selected cell and all six cells', async ({ page }) => {
+  await desktopEditor(page);
+  const frame = await openGenerator(page, '森日・咖啡時光');
+  const canvas = frame.locator('#mainCanvas');
+  const samples = [[100, 90], [930, 90], [1770, 90], [100, 933], [930, 933], [1770, 933]];
+  const scope = frame.locator('#itemBackgroundScope');
+  const background = frame.locator('#itemColor_panel');
+
+  await frame.locator('#style').selectOption('dark');
+  const original = await readArtworkColors(canvas, samples);
+  const tabs = frame.locator('#itemTabs .item-tab');
+  await tabs.nth(1).click();
+  await expect(scope).toHaveValue('single');
+  await background.fill('#346ea8');
+  const localColors = [...original];
+  localColors[1] = [52, 110, 168];
+  await expectArtworkColors(canvas, samples, localColors);
+
+  await tabs.nth(4).click();
+  await frame.locator('#itemStyle').selectOption('paper');
+  const paper = await readArtworkColors(canvas, samples);
+  await scope.selectOption('all');
+  await background.fill('#ad2c4b');
+  const allColors = samples.map(() => [173, 44, 75]);
+  await expectArtworkColors(canvas, samples, allColors);
+  await expect(frame.locator('#itemStyle')).toHaveValue('paper');
+
+  await scope.selectOption('single');
+  await tabs.nth(3).click();
+  await background.fill('#df8727');
+  const finalColors = [...allColors];
+  finalColors[3] = [223, 135, 39];
+  await expectArtworkColors(canvas, samples, finalColors);
+
+  await scope.selectOption('all');
+  await expect(background).toHaveValue('#ad2c4b');
+  await frame.locator('#applyAllPanelColor').click();
+  await expectArtworkColors(canvas, samples, allColors);
+  await scope.selectOption('single');
+  await background.fill('#df8727');
+  await expectArtworkColors(canvas, samples, finalColors);
+
+  await applyGenerator(page, frame);
+  const applied = page.locator('.preview-menu img');
+  await expectImageDimensions(applied, 2500, 1686);
+  await expectArtworkColors(applied, samples, finalColors);
+  await page.locator('.editor-toolbar').getByRole('button', { name: '儲存草稿', exact: true }).click();
+  await expect(page.locator('.toast')).toHaveText('已儲存於本機瀏覽器');
+  await page.reload();
+  await page.getByRole('button', { name: '建立圖文選單', exact: true }).click();
+  await page.getByRole('button', { name: '選單生成器', exact: true }).click();
+  const restored = generatorFrame(page);
+  const reopenedCanvas = restored.locator('#mainCanvas');
+  await expectArtworkColors(reopenedCanvas, samples, finalColors);
+  await restored.locator('#itemBackgroundScope').selectOption('all');
+  await restored.locator('#resetAllPanelColor').click();
+  const withoutSharedColor = [...original];
+  withoutSharedColor[3] = finalColors[3];
+  withoutSharedColor[4] = paper[4];
+  await expectArtworkColors(reopenedCanvas, samples, withoutSharedColor);
+});
+
 test('desktop action and chat-bar edits survive reopening the generator for a visual change', async ({ page }) => {
   await desktopEditor(page);
   const frame = await openGenerator(page);

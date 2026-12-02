@@ -25,6 +25,7 @@
 .item-look { min-width: 0; margin: 4px 0 16px; padding: 10px 12px 6px; border: 1px solid var(--line); border-radius: 10px; }
 .item-look legend { padding: 0 5px; font-size: 13px; font-weight: 700; }
 .item-look .mini-btn { margin-top: 5px; }
+.item-background-actions { display: flex; flex-wrap: wrap; gap: 2px 8px; }
 #editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .studio-top { padding-right: 0; }
 .studio { grid-column: 1 / -1; }
@@ -248,8 +249,18 @@
     <fieldset class="item-look">
       <legend>按鈕外觀</legend>
       <label class="field">按鈕風格<select id="itemStyle"><option value="">沿用整體風格</option></select></label>
+      <label class="field">底色套用範圍
+        <select id="itemBackgroundScope">
+          <option value="single">目前按鈕</option>
+          <option value="all">全部按鈕</option>
+        </select>
+      </label>
       <div id="itemColorFields" class="color-grid"></div>
-      <p class="small" id="itemBackgroundHelp" hidden>自訂底色會蓋住這格的共用背景圖。</p>
+      <p class="small" id="itemBackgroundHelp" hidden>自訂底色會蓋住對應範圍的共用背景圖。</p>
+      <div id="allBackgroundActions" class="item-background-actions" hidden>
+        <button class="mini-btn" id="applyAllPanelColor" type="button">將此色套用到全部</button>
+        <button class="mini-btn" id="resetAllPanelColor" type="button">還原全體底色</button>
+      </div>
       <button class="mini-btn" id="resetItemColors" type="button" disabled>還原風格配色</button>
     </fieldset>
     <label class="field">圖示</label>
@@ -663,9 +674,10 @@ function itemAppearance(design, item, index, hasPhoto = Boolean(item.image)) {
   const palette = item.style ? STYLE_PRESETS[style].palette : design.palette;
   const featured = !item.style && index === 0 && (design.layout === 'large-4-top' || style === 'dark');
   const colors = item.colors || {};
-  const panel = colors.panel ?? (featured ? palette.accent : palette.panel);
+  const customPanel = colors.panel ?? design.allPanelColor;
+  const panel = customPanel ?? (featured ? palette.accent : palette.panel);
   let ink = featured ? (luminance(panel) > .34 ? '#20372a' : '#ffffff') : palette.ink;
-  if (colors.panel) {
+  if (customPanel) {
     const baseLight = luminance(panel);
     const inkLight = luminance(ink);
     const ratio = (Math.max(baseLight, inkLight) + .05) / (Math.min(baseLight, inkLight) + .05);
@@ -673,8 +685,8 @@ function itemAppearance(design, item, index, hasPhoto = Boolean(item.image)) {
   }
   ink = colors.ink ?? (hasPhoto ? '#ffffff' : ink);
   return {
-    style, panel, tint: colors.panel ?? palette.panel, ink,
-    muted: hasPhoto || featured || colors.ink || colors.panel ? ink : palette.muted,
+    style, panel, customPanel, tint: customPanel ?? palette.panel, ink,
+    muted: hasPhoto || featured || colors.ink || customPanel ? ink : palette.muted,
     accent: colors.accent ?? palette.accent,
     textureInk: colors.ink ?? palette.ink,
     iconInk: colors.accent ?? ink
@@ -743,7 +755,7 @@ function renderMenu(canvas, design) {
     const { x, y, width: w, height: h } = area;
     const photo = getImage(item.image);
     const appearance = itemAppearance(design, item, index, Boolean(photo));
-    const { style, panel, tint, ink, muted, iconInk } = appearance;
+    const { style, panel, customPanel, tint, ink, muted, iconInk } = appearance;
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w, h);
@@ -751,7 +763,7 @@ function renderMenu(canvas, design) {
     ctx.fillStyle = panel;
     ctx.fillRect(x, y, w, h);
     drawCellTexture(ctx, appearance, area);
-    if (background && !item.colors?.panel) {
+    if (background && !customPanel) {
       coverImage(ctx, background, 0, 0, W, height);
       ctx.fillStyle = tint;
       ctx.globalAlpha = design.bgFade / 100;
@@ -873,6 +885,10 @@ function init() {
     changed();
   });
   addColorFields($('itemColorFields'), 'itemColor_', ITEM_COLORS, (key, value) => {
+    if (key === 'panel' && $('itemBackgroundScope').value === 'all') {
+      applyAllPanelColor(value);
+      return;
+    }
     const item = state.items[activeItem];
     (item.colors ??= {})[key] = value;
     changed();
@@ -925,6 +941,16 @@ function bind() {
     if (style) item.style = style;
     else delete item.style;
     changed();
+  };
+  $('itemBackgroundScope').onchange = syncItemAppearance;
+  $('applyAllPanelColor').onclick = () => {
+    applyAllPanelColor($('itemColor_panel').value);
+    $('itemColor_panel').focus();
+  };
+  $('resetAllPanelColor').onclick = () => {
+    delete state.allPanelColor;
+    changed();
+    $('itemColor_panel').focus();
   };
   $('resetItemColors').onclick = () => {
     delete state.items[activeItem].colors;
@@ -1005,6 +1031,7 @@ function openEditor(design) {
   cancelImageUploads(state);
   state = design;
   activeItem = 0;
+  $('itemBackgroundScope').value = 'single';
   $('gallery').classList.add('hidden');
   $('editor').classList.remove('hidden');
   document.body.classList.add('editing');
@@ -1028,14 +1055,29 @@ function syncBrandColors() {
   for (const [key, value] of Object.entries(state.palette)) $('color_' + key).value = value;
 }
 
+function applyAllPanelColor(color) {
+  state.allPanelColor = color;
+  for (const item of state.items) {
+    if (!item.colors?.panel) continue;
+    delete item.colors.panel;
+    if (!Object.keys(item.colors).length) delete item.colors;
+  }
+  changed();
+}
+
 function syncItemAppearance() {
   const item = state.items[activeItem];
   const { panel, tint, ink, iconInk } = itemAppearance(state, item, activeItem);
+  const all = $('itemBackgroundScope').value === 'all';
+  const visiblePanel = state.bgImage ? tint : panel;
   $('itemStyle').value = item.style || '';
-  $('itemColor_panel').value = state.bgImage ? tint : panel;
+  $('itemColor_panel').value = all ? state.allPanelColor ?? visiblePanel : visiblePanel;
   $('itemColor_ink').value = ink;
   $('itemColor_accent').value = iconInk;
   $('itemBackgroundHelp').hidden = !state.bgImage;
+  $('allBackgroundActions').hidden = !all;
+  $('resetAllPanelColor').disabled = !state.allPanelColor;
+  $('applyAllPanelColor').disabled = Boolean(state.allPanelColor) && !state.items.some(entry => entry.colors?.panel);
   $('resetItemColors').disabled = !item.colors;
 }
 
@@ -1335,6 +1377,7 @@ function validateDraft(raw) {
     bgFade: Math.max(0, Math.min(95, Number.isFinite(Number(raw.bgFade)) ? Number(raw.bgFade) : 65)),
     bgImage: cleanImage(raw.bgImage),
     bgImageName: typeof raw.bgImageName === 'string' && raw.bgImage ? raw.bgImageName.slice(0, 120) : '',
+    ...(isColor(raw.allPanelColor) ? { allPanelColor: raw.allPanelColor } : {}),
     palette: {},
     items: raw.items.map((item, index) => {
       const colors = {};

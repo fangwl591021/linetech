@@ -331,7 +331,7 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
     <div className="mobile-training-stage">
       <div className="mobile-training-head">
         <div>
-          <strong>手機版 LINE OA 教學模擬器</strong>
+          <strong>手機版 LINEOA建置模擬器</strong>
           <span>LINE OA Training ・ Build 2026.11.25-RC7.3</span>
         </div>
         <button onClick={reset}>重新開始</button>

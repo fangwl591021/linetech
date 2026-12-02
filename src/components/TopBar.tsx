@@ -10,7 +10,7 @@ export function TopBar() {
         </div>
         <div className="account-strip">
           <span className="account-badge">K</span>
-          <strong>康立全球智能系統</strong>
+          <strong>LINEOA建置模擬器</strong>
           <span className="chev">⌄</span>
           <span className="muted">@k-linkintelligent</span>
           <span className="plan-pill">輕用量</span>
