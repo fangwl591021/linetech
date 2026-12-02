@@ -53,7 +53,7 @@ function loadDraft(): RichMenuDraft {
   }
 }
 
-export default function App() {
+export default function App({ onShareCoupon }: { onShareCoupon: (couponId: string) => void }) {
   const [module, setModule] = useState<'rich-menu'|'coupon'>('rich-menu');
   const [page, setPage] = useState<'landing'|'editor'>('landing');
   const [draft, setDraft] = useState<RichMenuDraft>(() => loadDraft());
@@ -154,6 +154,7 @@ export default function App() {
               mode="desktop"
               onBack={() => setModule('rich-menu')}
               onOpenRichMenu={() => { setPage('editor'); setModule('rich-menu'); }}
+              onOpenBroadcast={onShareCoupon}
             /> : page === 'landing' ? (
               <RichMenuLanding onCreate={() => setPage('editor')} />
             ) : (

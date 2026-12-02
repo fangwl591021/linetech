@@ -426,6 +426,11 @@
   flex: 1 1 auto;
 }
 
+.coupon-compact-field {
+  width: 100%;
+  max-width: 14rem;
+}
+
 .coupon-field-count,
 .coupon-unit {
   flex: 0 0 auto;
@@ -458,6 +463,8 @@
 .coupon-field input,
 .coupon-field select,
 .coupon-field textarea,
+.coupon-compact-field input,
+.coupon-compact-field select,
 .coupon-discount-row input:not([type="radio"]) {
   min-width: 0;
   width: 100%;
@@ -470,6 +477,8 @@
   padding: 8px 10px;
 }
 
+.coupon-compact-field input:disabled,
+.coupon-compact-field select:disabled,
 .coupon-discount-row input:disabled {
   background: #e9eeeb;
   color: var(--coupon-muted);

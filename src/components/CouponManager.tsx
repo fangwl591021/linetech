@@ -6,8 +6,11 @@ import {
   defaultCouponTimeZone,
   deleteTrainingCoupon,
   getCouponStatus,
+  lotteryChanceMax,
+  lotteryWinnerLimitMax,
   newTrainingCoupon,
   readCouponImage,
+  referralLimitMax,
   saveTrainingCoupon,
   useAssets,
   validateCoupon,
@@ -21,11 +24,12 @@ interface CouponManagerProps {
   mode: 'desktop' | 'mobile';
   onBack?: () => void;
   onOpenRichMenu?: () => void;
-  onOpenBroadcast?: () => void;
+  onOpenBroadcast?: (couponId: string) => void;
 }
 
 type Screen = 'list' | 'type' | 'change-type' | 'edit' | 'preview';
 type PhotoField = 'image' | 'introductionImage';
+type ReferralValidityMode = '7' | '30' | 'custom';
 type StatusFilter = '全部' | ReturnType<typeof getCouponStatus>;
 
 const couponTypes = [
@@ -44,6 +48,14 @@ const statusTone = {
 };
 
 const couponNamePlaceholder = '例：LINE好友專屬優惠券';
+const lotteryChances = Array.from({ length: lotteryChanceMax }, (_, index) => String(index + 1));
+const referralLimits = Array.from({ length: referralLimitMax }, (_, index) => String(index + 1));
+const winnerLimitDigits = String(lotteryWinnerLimitMax).length;
+
+function referralValidityMode(days: string | undefined): ReferralValidityMode {
+  if (days === undefined || days === '7') return '7';
+  return days === '30' ? '30' : 'custom';
+}
 
 function CouponCount({ value, limit }: { value: string; limit: number }) {
   return <small className="coupon-field-count" aria-hidden="true">{value.length}/{limit}</small>;
@@ -54,6 +66,7 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
   const [screen, setScreen] = useState<Screen>('list');
   const [filter, setFilter] = useState<StatusFilter>('全部');
   const [coupon, setCoupon] = useState<Coupon>(newTrainingCoupon);
+  const [validityMode, setValidityMode] = useState<ReferralValidityMode>('7');
   const [editingTitle, setEditingTitle] = useState('建立優惠券');
   const [editorBack, setEditorBack] = useState<'list' | 'type'>('type');
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -75,10 +88,16 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
   const editing = screen === 'edit';
   const preview = coupons.find(item => item.id === previewId);
   const referral = coupon.type === '好友介紹';
+  const lottery = coupon.type === '抽獎';
+  const unlimitedReferrals = coupon.unlimitedReferrals ?? !coupon.perUserLimit;
+  const lotteryHasLimit = coupon.lotteryHasLimit ?? Boolean(coupon.winnerLimit);
   const validation = editing ? validateCoupon(coupon) : '';
   const list = coupons.filter(item => filter === '全部' || getCouponStatus(item) === filter);
-  const canPractice = Boolean(createdId && coupons.some(item => item.id === createdId) &&
-    (onOpenRichMenu || onOpenBroadcast));
+  const createdCoupon = coupons.find(item => item.id === createdId);
+  const referralSharing = createdCoupon?.type === '好友介紹';
+  const createdCouponStatus = createdCoupon ? getCouponStatus(createdCoupon) : undefined;
+  const shareable = createdCouponStatus === '有效' || createdCouponStatus === '即將生效';
+  const openBroadcast = mobile || referralSharing ? onOpenBroadcast : undefined;
   const choosingCondition = screen === 'type' || screen === 'change-type';
   const title = screen === 'list' ? '優惠券' : choosingCondition ? '選擇領取條件' :
     screen === 'preview' ? '優惠券預覽' : editingTitle;
@@ -115,6 +134,7 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
         ...(type === '好友介紹' ? {
           validityDays: coupon.validityDays ?? '7',
           perUserLimit: coupon.perUserLimit ?? '1',
+          unlimitedReferrals,
         } : {}),
       });
       navigate('edit');
@@ -122,6 +142,7 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
     }
     navigate('edit');
     setCoupon(newTrainingCoupon(type));
+    setValidityMode('7');
     setEditingTitle('建立優惠券');
     setEditorBack('type');
   }
@@ -129,8 +150,14 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
   function editOrCopy(current: Coupon) {
     const isDraft = current.status === 'draft';
     navigate('edit');
-    const editorCoupon = withCouponEditorDefaults(current);
+    const editorCoupon = withCouponEditorDefaults(current.type === '好友介紹' ? {
+      ...current,
+      validityDays: current.validityDays ?? '7',
+      perUserLimit: current.perUserLimit ?? '1',
+      unlimitedReferrals: current.unlimitedReferrals ?? false,
+    } : current);
     setCoupon(isDraft ? editorCoupon : { ...editorCoupon, id: newTrainingCoupon(current.type).id, status: 'draft' });
+    setValidityMode(referralValidityMode(editorCoupon.validityDays));
     setEditingTitle(isDraft ? '編輯優惠券' : '複製優惠券');
     setEditorBack('list');
   }
@@ -191,14 +218,67 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
     </div>;
   }
 
+  function photoField(field: PhotoField, label: string, inputLabel: string) {
+    const homepage = field === 'introductionImage';
+    const guidanceId = `coupon-${field}-guidance`;
+
+    return <>
+      <label className="coupon-field">{label}
+        <input aria-label={inputLabel} aria-describedby={guidanceId} type="file" accept="image/jpeg,image/png"
+          required={homepage && !coupon.introductionImage} disabled={Boolean(uploading)}
+          onChange={event => {
+            void upload(event.currentTarget.files?.[0], field);
+            event.currentTarget.value = '';
+          }} />
+      </label>
+      <p className="coupon-type-text" id={guidanceId}>JPG、JPEG、PNG，最多 10 MB，建議 1 MB 以內。</p>
+      {coupon[field] && <div className="coupon-form-photo">
+        <img className="asset-upload-preview" src={coupon[field]} alt={homepage ? '介紹頁首圖預覽' : '優惠券圖片預覽'} />
+        <button type="button" className="coupon-button" onClick={() => change({ [field]: '' })} disabled={Boolean(uploading)}>
+          {homepage ? '移除首圖' : '移除主要圖片'}
+        </button>
+      </div>}
+    </>;
+  }
+
+  const periodFields = <fieldset className="coupon-period">
+    <legend>{referral ? '介紹期間' : '有效期間'}</legend>
+    <div className="coupon-date-fields">
+      <label className="coupon-field">開始日期
+        <input aria-label={referral ? '介紹開始日期' : undefined} type="date" required value={coupon.start}
+          onChange={event => change({ start: event.currentTarget.value })} />
+      </label>
+      <label className="coupon-field">開始時間
+        <input type="time" required value={coupon.startTime ?? '00:00'} onChange={event => change({ startTime: event.currentTarget.value })} />
+      </label>
+      <label className="coupon-field">結束日期
+        <input aria-label={referral ? '介紹結束日期' : undefined} type="date" required value={coupon.end}
+          onChange={event => change({ end: event.currentTarget.value })} />
+      </label>
+      <label className="coupon-field">結束時間
+        <input type="time" required value={coupon.endTime ?? '23:59'} onChange={event => change({ endTime: event.currentTarget.value })} />
+      </label>
+    </div>
+    <label className="coupon-field coupon-time-zone">時區
+      <select aria-label="時區" value={coupon.timeZone ?? defaultCouponTimeZone}
+        onChange={event => change({ timeZone: event.currentTarget.value })}>
+        {couponTimeZones.map(zone => <option value={zone.value} key={zone.value}>{zone.label}</option>)}
+      </select>
+    </label>
+  </fieldset>;
+
   const body = <div className="asset-editor-body coupon-flow-body" ref={scrollRef}>
     {notice && <p className="coupon-feedback" role="status">{notice}</p>}
     {error && <p className="coupon-feedback coupon-feedback--error" role="alert">{error}</p>}
 
     {screen === 'list' && <>
-      {canPractice && <div className="coupon-practice-links">
-        {onOpenRichMenu && <button type="button" className="coupon-button" onClick={onOpenRichMenu}>前往圖文選單</button>}
-        {onOpenBroadcast && <button type="button" className="coupon-button" onClick={onOpenBroadcast}>前往群發訊息</button>}
+      {createdCoupon && shareable && (onOpenRichMenu || openBroadcast) && <div className="coupon-practice-links">
+        {onOpenRichMenu && <button type="button" className="coupon-button" onClick={onOpenRichMenu}>
+          {referralSharing ? '設定圖文選單' : '前往圖文選單'}
+        </button>}
+        {openBroadcast && <button type="button" className="coupon-button" onClick={() => openBroadcast(createdCoupon.id)}>
+          {referralSharing ? '以訊息傳送' : '前往群發訊息'}
+        </button>}
       </div>}
       {coupons.length > 0 && <div className="coupon-list-tools">
         <span>{list.length} 張優惠券</span>
@@ -256,7 +336,8 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
           </div>
           <label className="coupon-field">優惠券名稱
             <span className="coupon-counted-control">
-              <input aria-label="優惠券名稱" maxLength={60} required placeholder={couponNamePlaceholder} value={coupon.name}
+              <input aria-label="優惠券名稱" maxLength={60} required
+                placeholder={referral ? '例：好友介紹限定折扣券' : couponNamePlaceholder} value={coupon.name}
                 onChange={event => change({ name: event.currentTarget.value })} />
               <CouponCount value={coupon.name} limit={60} />
             </span>
@@ -264,70 +345,74 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
           <p className="coupon-type-text">請勿輸入姓名等個人資訊。</p>
         </section>
 
+        {referral && <section className="coupon-fieldset">
+          <h2>介紹頁面設定</h2>
+          {photoField('introductionImage', '首頁圖片（必填）', '首頁圖片')}
+          {periodFields}
+          <p className="coupon-type-text">好友可在介紹期間分享頁面。首次透過介紹頁面加入的新好友及其介紹者可領券。</p>
+          <label className="coupon-field">注意事項
+            <textarea aria-label="注意事項" rows={4} maxLength={500} value={coupon.introductionNotes ?? ''}
+              onChange={event => change({ introductionNotes: event.currentTarget.value })} />
+            <CouponCount value={coupon.introductionNotes ?? ''} limit={500} />
+          </label>
+          {uploading === 'introductionImage' && <p className="coupon-type-text" role="status">首頁圖片處理中…</p>}
+        </section>}
+
         <section className="coupon-fieldset">
           <h2>優惠券設定</h2>
-          <fieldset className="coupon-period">
-            <legend>{referral ? '介紹期間' : '有效期間'}</legend>
-            <div className="coupon-date-fields">
-              <label className="coupon-field">{referral ? '介紹開始日期' : '開始日期'}
-                <input type="date" required value={coupon.start} onChange={event => change({ start: event.currentTarget.value })} />
-              </label>
-              <label className="coupon-field">開始時間
-                <input type="time" required value={coupon.startTime ?? '00:00'} onChange={event => change({ startTime: event.currentTarget.value })} />
-              </label>
-              <label className="coupon-field">{referral ? '介紹結束日期' : '結束日期'}
-                <input type="date" required value={coupon.end} onChange={event => change({ end: event.currentTarget.value })} />
-              </label>
-              <label className="coupon-field">結束時間
-                <input type="time" required value={coupon.endTime ?? '23:59'} onChange={event => change({ endTime: event.currentTarget.value })} />
-              </label>
-            </div>
-            <label className="coupon-field coupon-time-zone">時區
-              <select aria-label="時區" value={coupon.timeZone ?? defaultCouponTimeZone}
-                onChange={event => change({ timeZone: event.currentTarget.value })}>
-                {couponTimeZones.map(zone => <option value={zone.value} key={zone.value}>{zone.label}</option>)}
-              </select>
-            </label>
-          </fieldset>
-          <label className="coupon-field">照片（選填）
-            <input aria-label="優惠券圖片" aria-describedby="coupon-photo-guidance" type="file" accept="image/jpeg,image/png" disabled={Boolean(uploading)}
-              onChange={event => {
-                void upload(event.currentTarget.files?.[0], 'image');
-                event.currentTarget.value = '';
-              }} />
-          </label>
-          <p className="coupon-type-text" id="coupon-photo-guidance">JPG 或 PNG，最多 10 MB，建議 1 MB 以內。</p>
-          {coupon.image && <div className="coupon-form-photo">
-            <img className="asset-upload-preview" src={coupon.image} alt="優惠券圖片預覽" />
-            <button type="button" className="coupon-button" onClick={() => change({ image: '' })} disabled={Boolean(uploading)}>移除主要圖片</button>
-          </div>}
+          {referral ? <fieldset className="coupon-radio-group">
+            <legend>自領取日起的有效期間</legend>
+            {(['7', '30', 'custom'] as const).map(value =>
+              <label key={value}>
+                <input type="radio" name="coupon-referral-validity" checked={validityMode === value}
+                  onChange={() => {
+                    setValidityMode(value);
+                    if (value !== 'custom') change({ validityDays: value });
+                  }} />
+                {value === 'custom' ? '自訂' : `${value}天`}
+              </label>)}
+            {validityMode === 'custom' && <label className="coupon-field coupon-compact-field">自訂有效天數
+              <span className="coupon-counted-control">
+                <input aria-label="自訂有效天數" type="number" min={1} step={1} required
+                  value={coupon.validityDays ?? ''} onChange={event => change({ validityDays: event.currentTarget.value })} />
+                <span className="coupon-unit">天</span>
+              </span>
+            </label>}
+            <p className="coupon-type-text">從領取隔日開始計算，至最後一天 23:59 止。</p>
+          </fieldset> : periodFields}
+          {photoField('image', referral ? '圖片（選填）' : '照片（選填）', '優惠券圖片')}
           <label className="coupon-field">使用說明
             <textarea aria-label="使用說明" rows={5} maxLength={500} value={coupon.details} onChange={event => change({ details: event.currentTarget.value })} />
             <CouponCount value={coupon.details} limit={500} />
           </label>
-          {referral && <>
-            <label className="coupon-field">介紹頁首圖
-              <input aria-describedby="coupon-photo-guidance" type="file" accept="image/jpeg,image/png" disabled={Boolean(uploading)}
-                onChange={event => {
-                  void upload(event.currentTarget.files?.[0], 'introductionImage');
-                  event.currentTarget.value = '';
-                }} />
-            </label>
-            {coupon.introductionImage && <div className="coupon-form-photo">
-              <img className="asset-upload-preview" src={coupon.introductionImage} alt="介紹頁首圖預覽" />
-              <button type="button" className="coupon-button" onClick={() => change({ introductionImage: '' })} disabled={Boolean(uploading)}>移除首圖</button>
-            </div>}
-            <div className="coupon-date-fields">
-              <label className="coupon-field">領取後有效天數
-                <input type="number" min={1} step={1} required value={coupon.validityDays ?? ''} onChange={event => change({ validityDays: event.currentTarget.value })} />
-              </label>
-              <label className="coupon-field">每人領取上限
-                <input type="number" min={1} step={1} required value={coupon.perUserLimit ?? ''} onChange={event => change({ perUserLimit: event.currentTarget.value })} />
-              </label>
-            </div>
-          </>}
-          {uploading && <p className="coupon-type-text" role="status">圖片處理中…</p>}
+          {uploading === 'image' && <p className="coupon-type-text" role="status">優惠券圖片處理中…</p>}
         </section>
+
+        {lottery && <section className="coupon-fieldset">
+          <h2>進階設定</h2>
+          <label className="coupon-field coupon-compact-field">中獎機率
+            <select aria-label="中獎機率" value={coupon.chance} onChange={event => change({ chance: event.currentTarget.value })}>
+              {!lotteryChances.includes(coupon.chance) && <option value={coupon.chance} disabled>
+                {coupon.chance ? `${coupon.chance}%（請重新選擇）` : '請選擇'}
+              </option>}
+              {lotteryChances.map(chance => <option key={chance} value={chance}>{chance}%</option>)}
+            </select>
+          </label>
+          <fieldset className="coupon-radio-group">
+            <legend>中獎人數上限</legend>
+            <label><input type="radio" name="coupon-winner-limit" checked={!lotteryHasLimit}
+              onChange={() => change({ lotteryHasLimit: false })} />不限次數</label>
+            <label><input type="radio" name="coupon-winner-limit" checked={lotteryHasLimit}
+              onChange={() => change({ lotteryHasLimit: true })} />有上限</label>
+            <div className="coupon-counted-control coupon-compact-field">
+              <input aria-label="中獎人數上限（人）" inputMode="numeric" maxLength={winnerLimitDigits}
+                required={lotteryHasLimit} value={coupon.winnerLimit} disabled={!lotteryHasLimit}
+                onChange={event => change({ winnerLimit: event.currentTarget.value.replace(/[^0-9]/g, '') })} />
+              <span className="coupon-unit">人</span>
+              <CouponCount value={coupon.winnerLimit} limit={winnerLimitDigits} />
+            </div>
+          </fieldset>
+        </section>}
 
         <section className="coupon-fieldset">
           <h2>使用設定</h2>
@@ -339,11 +424,27 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
               ? '抽獎優惠券選擇刊登後，會列在基本檔案與優惠券一覽。'
               : '刊登可讓更多人找到優惠券。持有優惠券連結的用戶仍可開啟。'}此設定為教學模擬。</p>
           </fieldset>}
-          <fieldset className="coupon-radio-group">
+          {referral ? <fieldset className="coupon-radio-group">
+            <legend>可領取數量</legend>
+            <label><input type="radio" name="coupon-referral-limit" checked={unlimitedReferrals}
+              onChange={() => change({ unlimitedReferrals: true })} />不限次數</label>
+            <label><input type="radio" name="coupon-referral-limit" checked={!unlimitedReferrals}
+              onChange={() => change({ unlimitedReferrals: false, perUserLimit: coupon.perUserLimit || '1' })} />有上限</label>
+            <div className="coupon-counted-control coupon-compact-field">
+              <select aria-label="可領取張數" value={coupon.perUserLimit || '1'} disabled={unlimitedReferrals}
+                onChange={event => change({ perUserLimit: event.currentTarget.value })}>
+                {coupon.perUserLimit && !referralLimits.includes(coupon.perUserLimit) &&
+                  <option value={coupon.perUserLimit} disabled>{coupon.perUserLimit}（請重新選擇）</option>}
+                {referralLimits.map(limit => <option key={limit} value={limit}>{limit}</option>)}
+              </select>
+              <span className="coupon-unit">張</span>
+            </div>
+            <p className="coupon-type-text">有限制時，每位介紹者最多可領取 1～{referralLimitMax} 張。</p>
+          </fieldset> : <fieldset className="coupon-radio-group">
             <legend>可使用次數</legend>
             <label><input type="radio" name="coupon-usage" checked={coupon.singleUse} onChange={() => change({ singleUse: true })} />僅限1次</label>
             <label><input type="radio" name="coupon-usage" checked={!coupon.singleUse} onChange={() => change({ singleUse: false })} />不限次數</label>
-          </fieldset>
+          </fieldset>}
           <fieldset className="coupon-radio-group">
             <legend>優惠券序號</legend>
             <label><input type="radio" name="coupon-serial" checked={!codeVisible} onChange={() => change({ showCode: false })} />隱藏</label>
@@ -387,21 +488,12 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
               <CouponCount value={coupon.condition} limit={30} />
             </span>
           </label>
-          {coupon.type === '抽獎' && <>
-            <label className="coupon-field">中獎機率 (%)
-              <input type="number" min={1} max={100} step={1} required value={coupon.chance} onChange={event => change({ chance: event.currentTarget.value })} />
-            </label>
-            <label className="coupon-field">中獎人數上限（選填）
-              <input type="number" min={1} max={999999} step={1} value={coupon.winnerLimit} onChange={event => change({ winnerLimit: event.currentTarget.value })} />
-            </label>
-          </>}
-          {referral && <p className="coupon-type-text">介紹活動在本機模擬。已儲存的優惠券可在預覽中試領。</p>}
         </section>
       </div>
       <aside className="coupon-design-preview" aria-label="即時顧客預覽">
         <details open>
           <summary>即時預覽</summary>
-          <CouponDesignPreview coupon={coupon} />
+          <CouponDesignPreview coupon={referral ? { ...coupon, singleUse: true } : coupon} />
         </details>
       </aside>
     </div>}

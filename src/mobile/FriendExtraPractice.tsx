@@ -1,6 +1,7 @@
 import {useState,useEffect} from 'react';
+import {CouponPreview} from '../components/CouponPreview';
 import type {FriendTool} from './FriendGrowthPage';
-import {useAssets,usableCoupons,readImage} from './trainingAssets';
+import {useAssets,getCouponStatus,readImage} from './trainingAssets';
 import {useTraining,welcomeText} from './trainingState';
 
 const KEY='linetech.friend.share.v1';
@@ -18,15 +19,13 @@ export function FriendExtraPractice({tool,onSelect,onCoupon}:{tool:FriendTool;on
  const [busy,setBusy]=useState(false);
  const [shared,setShared]=useState(false);
  const [followed,setFollowed]=useState(false);
- const [referrals,setReferrals]=useState(0);
- const [claimed,setClaimed]=useState(false);
- useEffect(()=>{setData(readShareSettings());setFeedback('');setShared(false);setFollowed(false);setReferrals(0);setClaimed(false);},[tool]);
+ useEffect(()=>{setData(readShareSettings());setFeedback('');setShared(false);setFollowed(false);},[tool]);
  const update=(p:Partial<ShareSettings>)=>{if(saveShareSettings(p)){setData(v=>({...v,...p}));setFeedback('');}else setFeedback('無法儲存，請檢查本機儲存空間');};
  const demoUrl=DEMO_URL+(data.campaign.trim()?'?campaign='+encodeURIComponent(data.campaign.trim()):'');
  const copy=async(value:string)=>{try{await navigator.clipboard.writeText(value);setFeedback('已複製教學內容');}catch{setFeedback('剪貼簿無法使用，請手動選取內容');}};
  const upload=async(file?:File)=>{if(!file)return;setBusy(true);try{update({image:await readImage(file,2*1024*1024)});}catch(e){setFeedback(e instanceof Error?e.message:'讀取圖片失敗');}finally{setBusy(false);}};
- const referral=usableCoupons(assets).find(c=>c.id===data.referralId&&c.type==='好友介紹');
- const referralOptions=usableCoupons(assets).filter(c=>c.type==='好友介紹');
+ const referralOptions=assets.coupons.filter(c=>c.type==='好友介紹'&&c.status==='saved');
+ const referral=referralOptions.find(c=>c.id===data.referralId);
  const share=['line','instagram','facebook','x','email'].includes(tool);
  const sharedText=data.message+'\n'+demoUrl;
  const buttonHtml='<a href="'+escapeHtml(demoUrl)+'" style="display:inline-block;background:#06c755;color:white;padding:10px 18px;border-radius:6px;text-decoration:none;">加入好友</a>';
@@ -59,9 +58,17 @@ export function FriendExtraPractice({tool,onSelect,onCoupon}:{tool:FriendTool;on
  <button className="friend-outline-button" onClick={()=>onSelect('image')}>選擇廣告練習圖片</button>
  {followed&&<div className="friend-welcome-preview">{training.welcomeEnabled?training.welcome.map((m,i)=><p key={i}>{welcomeText(m)}</p>):<p>歡迎訊息目前停用</p>}</div>}
  </>:tool==='referral'?<>
- <label className="friend-practice-label">選擇好友介紹優惠券<select value={data.referralId} onChange={e=>{update({referralId:e.target.value});setReferrals(0);setClaimed(false);}}><option value="">請選擇優惠券</option>{referralOptions.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+ <label className="friend-practice-label">選擇好友介紹優惠券
+   <select aria-label="選擇好友介紹優惠券" value={referral?.id??''} onChange={e=>update({referralId:e.target.value})}>
+     <option value="">請選擇優惠券</option>
+     {referralOptions.map(c=>{
+       const status=getCouponStatus(c);
+       return <option key={c.id} value={c.id}>{c.name}{status==='有效'?'':`（${status}）`}</option>;
+     })}
+   </select>
+ </label>
  {!referralOptions.length&&<button className="friend-green-button" onClick={onCoupon}>前往建立優惠券</button>}
- {referral&&<div className="friend-social-preview">{(referral.introductionImage||referral.image)&&<img className="friend-shared-image" src={referral.introductionImage||referral.image} alt="推薦優惠券"/>}<strong>{referral.name}</strong><p>推薦進度：{referrals} / {Number(referral.referrals)||1}</p><button className="friend-green-button" disabled={claimed||referrals>=(Number(referral.referrals)||1)} onClick={()=>setReferrals(v=>v+1)}>模擬介紹好友</button><button className="friend-outline-button" disabled={claimed||referrals<(Number(referral.referrals)||1)} onClick={()=>setClaimed(true)}>{claimed?'已模擬領取':'模擬領取優惠券'}</button></div>}
+ {referral&&<CouponPreview key={referral.id} coupon={referral}/>}
  </>:null}
  {feedback&&<p role="status">{feedback}</p>}
  </div>;

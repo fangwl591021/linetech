@@ -87,8 +87,14 @@ function MobileHeader({ title, onBack, onMenu }: { title: string; onBack?: () =>
   );
 }
 
-export function MobileRichMenuSimulator() {
-  const [page, setPage] = useState<MobilePage>('home');
+interface MobileRichMenuSimulatorProps {
+  initialBroadcastCouponId?: string;
+  onExitInitialBroadcast?: () => void;
+}
+
+export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitialBroadcast }: MobileRichMenuSimulatorProps) {
+  const [page, setPage] = useState<MobilePage>(initialBroadcastCouponId ? 'broadcast' : 'home');
+  const [broadcastCouponId, setBroadcastCouponId] = useState(initialBroadcastCouponId);
   const assets=useAssets();
   const training=useTraining();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -138,12 +144,27 @@ export function MobileRichMenuSimulator() {
       return;
     }
     if (key === 'broadcast') {
+      setBroadcastCouponId(undefined);
       setPage('broadcast');
       return;
     }
     setActiveFeature(key as FeatureKey);
     setPage('feature');
   };
+
+  function openCouponBroadcast(couponId: string) {
+    setBroadcastCouponId(couponId);
+    setPage('broadcast');
+  }
+
+  function leaveBroadcast() {
+    if (broadcastCouponId === initialBroadcastCouponId && onExitInitialBroadcast) {
+      onExitInitialBroadcast();
+      return;
+    }
+    setPage(broadcastCouponId ? 'feature' : 'home');
+    setBroadcastCouponId(undefined);
+  }
 
   const selectedTemplate = useMemo(
     () => resolveMenuTemplate(templateId, customTemplate),
@@ -285,6 +306,7 @@ export function MobileRichMenuSimulator() {
   const reset = () => {
     uploadVersion.current++;
     setPage('home');
+    setBroadcastCouponId(undefined);
     setMenuConfig({...emptyMenu,actions:{}});setMenuError('');setMenuStatus('');setMenuHelp(false);setEditMenuId(null);
     setPickerOpen(false);
     setPresetOpen(false);
@@ -375,7 +397,7 @@ export function MobileRichMenuSimulator() {
           )}
 
           {page === 'broadcast' && (
-            <MobileBroadcastSimulator onBack={() => setPage('home')} />
+            <MobileBroadcastSimulator initialCouponId={broadcastCouponId} onBack={leaveBroadcast} />
           )}
 
           {page === 'feature' && (
@@ -383,7 +405,7 @@ export function MobileRichMenuSimulator() {
               feature={activeFeature}
               onBack={() => setPage('home')}
               onOpenRichMenu={() => openFeature('rich-menu')}
-              onOpenBroadcast={() => openFeature('broadcast')}
+              onOpenBroadcast={openCouponBroadcast}
             />
           )}
 
@@ -507,7 +529,7 @@ export function MobileRichMenuSimulator() {
           {isCouponLesson ? <><h2>優惠券｜操作與測試</h2>
             <p>先建立優惠券，再到圖文選單或群發訊息選用。列表中的「預覽」可練習顧客領券及核銷。</p>
             <a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-coupon/" target="_blank" rel="noreferrer">LINE 官方優惠券手冊</a>
-          </> :page==='feature'&&activeFeature==='addfriend'?<FriendGrowthPractice tool={friendTool} onSelect={setFriendTool} onCoupon={()=>openFeature('coupon')}/>:page==='feature'&&activeFeature==='autoreply'?<><h2>自動回應訊息｜操作與測試</h2><p>先建立標題、選擇回應類型並登錄關鍵字，點「下一步」設定訊息，啟用後在右側測試。</p><div className="mobile-teaching-note"><strong>目前回應設定</strong><span>全域自動回應：{training.autoEnabled?'開啟':'關閉'}・已啟用規則：{training.rules.filter(r=>r.enabled).length} 筆</span>{training.rules.filter(r=>r.enabled).map(r=><span key={r.id}>{r.title||r.keyword||'自動回應'}：{(r.keywords??(r.keyword?[r.keyword]:[])).join('、')||'未登錄關鍵字'}</span>)}</div><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer">LINE 官方操作手冊</a><details className="auto-reference"><summary>畫面依據與驗證範圍</summary><p>列表及建立頁依 2026.11.25 台灣 iOS 實機截圖重製。Default 初始停用，未見實際回覆內容。指定日期或時間、後續訊息設定頁及右上狀態選單仍待台灣實機核對。</p><a href="https://www.lycbiz.com/jp/manual/OfficialAccountManager/Auto-response-messages/" target="_blank" rel="noreferrer">日本官方手冊（未核對頁面參考）</a><a href="https://tw.linebiz.com/skill/courses/oafeature/line-oa-auto-reply/" target="_blank" rel="noreferrer">台灣官方課程</a></details></>:page==='feature'&&activeFeature==='welcome'?<><h2>加入好友的歡迎訊息｜測試</h2><p>儲存歡迎訊息後，點「模擬加入好友」確認顧客端收到的內容。</p></>:page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?<><h2>手機版圖文選單｜操作與測試</h2><p>管理列表及內容設定（1/3）依 2026.11.25 台灣 iOS 實機截圖重製；後續設定頁仍為教學模擬。</p>
+          </> :page==='feature'&&activeFeature==='addfriend'?<FriendGrowthPractice tool={friendTool} onSelect={setFriendTool} onCoupon={()=>openFeature('coupon')}/>:page==='feature'&&activeFeature==='autoreply'?<><h2>自動回應訊息｜操作與測試</h2><p>建立回應後，可指定生效日期或每日時段，並依序加入最多五則訊息。啟用後可在顧客聊天室測試。</p><div className="mobile-teaching-note"><strong>目前回應設定</strong><span>全域自動回應：{training.autoEnabled?'開啟':'關閉'}・已啟用規則：{training.rules.filter(r=>r.enabled).length} 筆</span>{training.rules.filter(r=>r.enabled).map(r=><span key={r.id}>{r.title||r.keyword||'自動回應'}：{(r.keywords??(r.keyword?[r.keyword]:[])).join('、')||'未登錄關鍵字'}</span>)}</div><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer">LINE 官方操作手冊</a><details className="auto-reference"><summary>畫面依據與驗證範圍</summary><p>列表、建立、指定日期或時間與訊息類型選單依台灣 iOS 實機畫面調整。訊息內容可在本機預覽與練習。</p><a href="https://www.lycbiz.com/jp/manual/OfficialAccountManager/Auto-response-messages/" target="_blank" rel="noreferrer">日本官方手冊</a><a href="https://tw.linebiz.com/skill/courses/oafeature/line-oa-auto-reply/" target="_blank" rel="noreferrer">台灣官方課程</a></details></>:page==='feature'&&activeFeature==='welcome'?<><h2>加入好友的歡迎訊息｜測試</h2><p>儲存歡迎訊息後，點「模擬加入好友」確認顧客端收到的內容。</p></>:page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?<><h2>手機版圖文選單｜操作與測試</h2><p>管理列表及內容設定（1/3）依 2026.11.25 台灣 iOS 實機截圖重製；後續設定頁仍為教學模擬。</p>
             <ol className="menu-training-steps">
               <li className="done"><b>1</b><div><strong>主頁</strong><span>點選「圖文選單」</span></div></li>
               <li className={page==='menu-list'?'active':'done'}><b>2</b><div><strong>圖文選單管理</strong><span>目前顯示的選單、已預約、待設定；點「建立」</span></div></li>

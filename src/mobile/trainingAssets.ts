@@ -3,6 +3,9 @@ import { useEffect,useState } from 'react';
 export const couponBenefitTypes = ['折扣', '免費', '贈品', '現金回饋', '其他'] as const;
 export type CouponBenefitType = typeof couponBenefitTypes[number];
 export type CouponDiscountMode = 'amount' | 'percent' | 'strikethrough' | 'none';
+export const lotteryChanceMax = 99;
+export const lotteryWinnerLimitMax = 999999;
+export const referralLimitMax = 30;
 
 interface CouponEditorSettings {
   startTime: string;
@@ -21,7 +24,8 @@ export type Coupon={
   id:string;name:string;type:string;start:string;end:string;details:string;image:string;
   publicListing:boolean;singleUse:boolean;code:string;condition:string;
   chance:string;winnerLimit:string;referrals:string;status:'draft'|'saved';
-  introductionImage?:string;validityDays?:string;perUserLimit?:string;
+  lotteryHasLimit?:boolean;
+  introductionImage?:string;introductionNotes?:string;validityDays?:string;perUserLimit?:string;unlimitedReferrals?:boolean;
 } & Partial<CouponEditorSettings>;
 
 export const defaultCouponTimeZone = 'Asia/Taipei';
@@ -41,6 +45,7 @@ const defaultCouponDetails = [
   '若此券限用一次，完成核銷或誤按使用後都不能恢復。',
   '活動內容與使用期間可能調整或提前結束。',
 ].join('\n');
+const defaultIntroductionNotes = '介紹活動可能調整或提前結束。若以不當方式參加，可能失去領券資格。';
 export type RichAsset={id:string;name:string;image:string;template:string;actions:{type:'連結'|'優惠券';value:string;label:string}[]};
 export type RewardCard={color:string;goal:number;expiry:string;couponId:string;published:boolean};
 export interface AssetData {coupons:Coupon[];richMessages:RichAsset[];reward:RewardCard|null}
@@ -61,6 +66,27 @@ export function couponDate(date = new Date(), timeZone?: string) {
   return couponDateTime(date, timeZone).slice(0, 10);
 }
 
+export function addCouponDays(day: string, days: number) {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return Number.isFinite(date.valueOf()) && date.getUTCFullYear() <= 9999
+    ? date.toISOString().slice(0, 10)
+    : '9999-12-31';
+}
+
+export function couponPositiveInteger(value?: string) {
+  const number = Number(value);
+  return /^\d+$/.test(value ?? '') && Number.isSafeInteger(number) && number > 0 ? number : 0;
+}
+
+export function getLotteryWinnerLimit(coupon: Coupon) {
+  return coupon.lotteryHasLimit === false ? Infinity : (couponPositiveInteger(coupon.winnerLimit) || Infinity);
+}
+
+export function getReferralAcquisitionLimit(coupon: Coupon) {
+  return coupon.unlimitedReferrals === true ? Infinity : (couponPositiveInteger(coupon.perUserLimit) || 1);
+}
+
 export function couponTimeZoneOffset(timeZone?: string, date = new Date()) {
   const formatter = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName:'longOffset' });
   const offset = formatter.formatToParts(date).find(part => part.type === 'timeZoneName')?.value;
@@ -72,7 +98,10 @@ export function getCouponStatus(coupon:Coupon, date = new Date()) {
   const now = couponDateTime(date, coupon.timeZone);
   const start = `${coupon.start}T${coupon.startTime ?? couponStartTime}`;
   const end = `${coupon.end}T${coupon.endTime ?? couponEndTime}`;
-  if (now > end) return coupon.type === '好友介紹' ? '介紹時間結束' : '過期';
+  if (now > end) {
+    const days = coupon.type === '好友介紹' ? couponPositiveInteger(coupon.validityDays) : 0;
+    return days && now <= `${addCouponDays(coupon.end, days)}T${couponEndTime}` ? '介紹時間結束' : '過期';
+  }
   return now < start ? '即將生效' : '有效';
 }
 
@@ -101,14 +130,14 @@ export function withCouponEditorDefaults(coupon: Coupon): Coupon & CouponEditorS
 
 export function newTrainingCoupon(type: Coupon['type'] = '無條件'): Coupon & CouponEditorSettings {
   const start = couponDate(new Date(), defaultCouponTimeZone);
-  const end = new Date(`${start}T12:00:00Z`);
-  end.setUTCDate(end.getUTCDate() + 7);
   return {
     ...withCouponEditorDefaults({
-      id:crypto.randomUUID(), name:'', type, start, end:end.toISOString().slice(0, 10),
+      id:crypto.randomUUID(), name:'', type, start, end:addCouponDays(start, type === '好友介紹' ? 30 : 7),
       details:defaultCouponDetails, image:'', publicListing:false, singleUse:true, code:'', condition:'',
-      chance:'50', winnerLimit:'', referrals:'1', status:'draft',
-      ...(type === '好友介紹' ? { introductionImage:'', validityDays:'7', perUserLimit:'1' } : {}),
+      chance:'1', winnerLimit:'', referrals:'1', status:'draft',
+      ...(type === '好友介紹' ? {
+        introductionImage:'', introductionNotes:defaultIntroductionNotes, validityDays:'7', perUserLimit:'1', unlimitedReferrals:true,
+      } : {}),
     }),
     discountMode:'amount',
   };
@@ -120,7 +149,6 @@ function validDate(value: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-const positiveInteger = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
 const validTime = (value: string) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 const validAmount = (value: string) => /^\d{1,7}$/.test(value);
 
@@ -159,17 +187,19 @@ export function validateCoupon(coupon: Coupon): string {
     }
   }
   if (coupon.type === '抽獎') {
-    const chance = Number(coupon.chance);
-    if (!(chance > 0 && chance <= 100)) return '中獎機率需大於 0%，且不超過 100%。';
-    if (coupon.winnerLimit && (!positiveInteger(coupon.winnerLimit) || Number(coupon.winnerLimit) > 999999)) {
-      return '中獎人數上限須為 1 至 999999 的整數。';
+    const chance = couponPositiveInteger(coupon.chance);
+    if (!chance || chance > lotteryChanceMax) return '請選擇 1% 至 99% 的中獎機率。';
+    const hasLimit = coupon.lotteryHasLimit ?? Boolean(coupon.winnerLimit);
+    if (hasLimit && (!/^\d{1,6}$/.test(coupon.winnerLimit) || !couponPositiveInteger(coupon.winnerLimit))) {
+      return '有上限時，請輸入 1 至 999999 位中獎人數。';
     }
   }
   if (coupon.type === '好友介紹') {
     if (!coupon.introductionImage) return '請上傳好友介紹頁的首頁圖片。';
-    if (!positiveInteger(coupon.validityDays ?? '') || !positiveInteger(coupon.perUserLimit ?? '')) {
-      return '請填寫領取後的有效天數與每位用戶可領取的張數。';
-    }
+    if ((coupon.introductionNotes?.length ?? 0) > 500) return '介紹頁的注意事項最多 500 字。';
+    if (!couponPositiveInteger(coupon.validityDays)) return '請設定自領取日起的有效期間。';
+    if (coupon.unlimitedReferrals !== true && !couponPositiveInteger(coupon.perUserLimit)) return '請設定介紹者可領取的數量。';
+    if (coupon.unlimitedReferrals !== true && getReferralAcquisitionLimit(coupon) > referralLimitMax) return '可領取數量須為 1 至 30 張。';
   }
   return '';
 }
@@ -179,7 +209,10 @@ export function saveTrainingCoupon(coupon: Coupon, status: Coupon['status']): bo
   const { coupons } = readAssets();
   if (coupons.some(existing => existing.id === coupon.id && existing.status !== 'draft')) return false;
   return updateAssets({
-    coupons:[{ ...coupon, name:coupon.name.trim(), status }, ...coupons.filter(existing => existing.id !== coupon.id)]
+    coupons:[{
+      ...coupon, name:coupon.name.trim(), status,
+      ...(coupon.type === '好友介紹' ? { singleUse:true, publicListing:false } : {}),
+    }, ...coupons.filter(existing => existing.id !== coupon.id)]
   });
 }
 

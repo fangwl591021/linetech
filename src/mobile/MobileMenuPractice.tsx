@@ -3,7 +3,9 @@ import type { RichMenuTemplate, ActionType } from '../domain/types';
 import { isSafeMenuUri } from '../domain/menuGenerator';
 import { useTraining, resolveRule, ruleMessages, welcomeText } from './trainingState';
 import { useAssets, usableCoupons } from './trainingAssets';
-import { CouponPreview, grantCouponForPractice, type CouponPracticeSession } from '../components/CouponPreview';
+import { CouponPreview, grantCampaignCouponForPractice, grantCouponForPractice, type CouponPracticeSession } from '../components/CouponPreview';
+import { ReplyMessageContent } from './AutoReplyMessages';
+import type { TypedReplyMessage } from './replyMessageTypes';
 
 export interface MobileMenuConfig {
   title:string; start:string; end:string; barText:string; show:boolean;
@@ -46,7 +48,7 @@ export function MobileMenuStep({step,template,image,config,onChange,onNext,onBac
     <div className="menu-practice-footer"><button disabled={!valid||(step===3&&(!config.title.trim()||!dateValid||!config.barText.trim()))} onClick={onNext}>{step===2?'下一步':'儲存'}</button></div>
   </div>;
 }
-interface ChatMessage {role:'friend'|'oa';text:string}
+type ChatMessage = {role:'friend'|'oa';text:string} | {role:'oa';message:TypedReplyMessage};
 export function CustomerPractice({template,image,config,context='menu'}:{template:RichMenuTemplate|null;image:string;config:MobileMenuConfig;context?:'menu'|'reply'|'welcome'|'general'}){
   const training=useTraining();
   const assets=useAssets();
@@ -64,7 +66,10 @@ export function CustomerPractice({template,image,config,context='menu'}:{templat
   const send=(value:string)=>{
     if(!value.trim())return;
     const rule=resolveRule(value,training);
-    setMessages(m=>[...m,{role:'friend',text:value},...(rule?ruleMessages(rule).map(text=>({role:'oa' as const,text:welcomeText(text)})):[])]);
+    const replies: ChatMessage[] = rule?.replyMessages
+      ? rule.replyMessages.map(message => ({ role: 'oa', message }))
+      : rule ? ruleMessages(rule).map(text => ({ role: 'oa', text: welcomeText(text) })) : [];
+    setMessages(current => [...current, { role: 'friend', text: value }, ...replies]);
     setText('');setNotice(!training.autoEnabled?'自動回應已停用':rule?'已觸發：'+(rule.title||rule.keyword||'自動回應'):'沒有符合的回應規則');
   };
   const follow=()=>{setMessages(training.welcomeEnabled?training.welcome.map(text=>({role:'oa',text:welcomeText(text)})):[]);setNotice(training.welcomeEnabled?'已模擬加入好友':'歡迎訊息已停用');setOpen(config.show);};
@@ -72,7 +77,13 @@ export function CustomerPractice({template,image,config,context='menu'}:{templat
   return <div className="customer-practice">
     <h3>顧客手機即時測試</h3><small>Linetech 教學擴充・本機模擬</small>
     <div className="customer-practice-tools">{context!=='reply'&&<button onClick={follow}>模擬加入好友</button>}<button onClick={()=>{setMessages([]);setNotice('');}}>清空對話</button>{context==='menu'&&<label><input type="checkbox" checked={frame} onChange={e=>setFrame(e.target.checked)}/>熱區</label>}</div>
-    <div className="customer-phone"><div className="customer-head"><span>‹</span><strong>康立全球智能系統</strong><span>☰</span></div><div className="customer-chat" aria-live="polite">{messages.map((m,i)=><div key={i} className={'customer-chat-row '+m.role}>{m.role==='oa'&&<span className="customer-avatar">K</span>}<div className={'customer-bubble '+m.role}>{m.text}</div></div>)}</div>
+    <div className="customer-phone"><div className="customer-head"><span>‹</span><strong>康立全球智能系統</strong><span>☰</span></div><div className="customer-chat" aria-live="polite">{messages.map((m,i)=>
+      <div key={i} className={'customer-chat-row '+m.role}>
+        {m.role==='oa'&&<span className="customer-avatar">K</span>}
+        <div className={'customer-bubble '+m.role}>
+          {'message' in m ? <ReplyMessageContent message={m.message} assets={assets} onOpenCoupon={setOpenedAsset} /> : m.text}
+        </div>
+      </div>)}</div>
     {open&&template&&image&&<div className="customer-menu" style={{aspectRatio:template.aspectRatio}}><img src={image} alt="顧客圖文選單"/>{template.areas.map(a=><button key={a.id} aria-label={'熱區 '+a.id} className={frame?'with-frame':''} style={{left:a.x*100+'%',top:a.y*100+'%',width:a.width*100+'%',height:a.height*100+'%'}} onClick={()=>tap(a.id)}>{frame?a.id:''}</button>)}</div>}
     {template&&image&&<button className="customer-chatbar" onClick={()=>setOpen(v=>!v)}>{config.barText||'選單'} {open?'⌄':'⌃'}</button>}<form className="customer-input" onSubmit={e=>{e.preventDefault();send(text);}}><input aria-label="顧客訊息" placeholder="輸入關鍵字" value={text} onChange={e=>setText(e.target.value)}/><button disabled={!text.trim()}>傳送</button></form></div>
     {openedAsset&&<div className="customer-asset-panel">
@@ -85,8 +96,12 @@ export function CustomerPractice({template,image,config,context='menu'}:{templat
       if (!rewardCoupon) return;
       setRewardTaken(true);
       setOpenedAsset(rewardCoupon.id);
-      setCouponSessions(current=>current[rewardCoupon.id]?.claims?.length ? current :
-        {...current,[rewardCoupon.id]:grantCouponForPractice(current[rewardCoupon.id],undefined,rewardCoupon.timeZone)});
+      if (rewardCoupon.type==='抽獎'||rewardCoupon.type==='好友介紹') {
+        grantCampaignCouponForPractice(rewardCoupon);
+      } else {
+        setCouponSessions(current=>current[rewardCoupon.id]?.claims?.length ? current :
+          {...current,[rewardCoupon.id]:grantCouponForPractice(current[rewardCoupon.id],undefined,rewardCoupon.timeZone)});
+      }
     }}>領取滿點禮</button></>:<p>找不到素材</p>}
     <small>教學測試資料，不會發放真實票券或點數。</small>
     </div>}

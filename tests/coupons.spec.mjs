@@ -156,7 +156,7 @@ test('the desktop editor previews the benefit separately from the claim conditio
   await instructions.fill(couponDetails);
   await condition.fill(usageCondition);
   await page.getByRole('radio', { name: '刊登', exact: true }).check();
-  await page.getByRole('radio', { name: '不限次數', exact: true }).check();
+  await page.getByRole('group', { name: '可使用次數', exact: true }).getByRole('radio', { name: '不限次數', exact: true }).check();
   await page.getByRole('radio', { name: '顯示', exact: true }).check();
   await serial.fill('WINTER15');
   await expect(design).toContainText(title);
@@ -178,7 +178,7 @@ test('the desktop editor previews the benefit separately from the claim conditio
   await expect(instructions).toHaveValue(couponDetails);
   await expect(condition).toHaveValue(usageCondition);
   await expect(page.getByRole('radio', { name: '刊登', exact: true })).toBeChecked();
-  await expect(page.getByRole('radio', { name: '不限次數', exact: true })).toBeChecked();
+  await expect(page.getByRole('group', { name: '可使用次數', exact: true }).getByRole('radio', { name: '不限次數', exact: true })).toBeChecked();
   await expect(page.getByRole('radio', { name: '顯示', exact: true })).toBeChecked();
   await expect(page.getByRole('radio', { name: '刪除線', exact: true })).toBeChecked();
   await expect(serial).toHaveValue('WINTER15');
@@ -262,9 +262,11 @@ test('lottery draws once and referral redemption starts the day after earning th
     .getByRole('button', { name: '預覽', exact: true }).click();
 
   await openPreview('抽獎練習券');
-  const draw = preview.getByRole('button', { name: '模擬抽獎', exact: true });
+  const draw = preview.getByRole('button', { name: '抽選碰運氣', exact: true });
   await draw.click();
-  await expect(preview.getByText('模擬中獎', { exact: true })).toBeVisible();
+  await expect(preview.getByText('中獎了！', { exact: true })).toBeVisible();
+  await preview.getByRole('button', { name: '打開優惠券', exact: true }).click();
+  await preview.getByRole('button', { name: '領取優惠券', exact: true }).click();
   await expect(preview.getByRole('status')).toHaveText('已領取優惠券');
   await expect(draw).toHaveCount(0);
 
@@ -272,7 +274,8 @@ test('lottery draws once and referral redemption starts the day after earning th
   await openPreview('好友介紹練習券');
   const claim = preview.getByRole('button', { name: '領取優惠券', exact: true });
   await expect(claim).toHaveCount(0);
-  await preview.getByRole('button', { name: '模擬介紹一位新好友', exact: true }).click();
+  await preview.getByRole('button', { name: '分享介紹頁', exact: true }).click();
+  await preview.getByRole('button', { name: '模擬首次加入好友', exact: true }).click();
   await claim.click();
   await expect(preview.getByRole('status')).toHaveText('已領取，2026-12-03 起可使用');
   await expect(claim).toHaveCount(0);

@@ -13,18 +13,37 @@ function loadMode(): TeachingMode {
 
 export default function Root() {
   const [mode, setMode] = useState<TeachingMode>(() => loadMode());
+  const [desktopBroadcastCouponId, setDesktopBroadcastCouponId] = useState<string>();
 
   useEffect(() => {
     localStorage.setItem(MODE_KEY, mode);
   }, [mode]);
 
+  function switchMode(next: TeachingMode) {
+    if (next === mode) return;
+    setDesktopBroadcastCouponId(undefined);
+    setMode(next);
+  }
+
+  function shareCoupon(couponId: string) {
+    setDesktopBroadcastCouponId(couponId);
+    setMode('mobile');
+    window.scrollTo(0, 0);
+  }
+
   return (
     <>
-      {mode === 'desktop' ? <App /> : <MobileRichMenuSimulator />}
+      {(mode === 'desktop' || desktopBroadcastCouponId) && <div hidden={mode !== 'desktop'}>
+        <App onShareCoupon={shareCoupon} />
+      </div>}
+      {mode === 'mobile' && <MobileRichMenuSimulator
+        initialBroadcastCouponId={desktopBroadcastCouponId}
+        onExitInitialBroadcast={desktopBroadcastCouponId ? () => switchMode('desktop') : undefined}
+      />}
       <div className="teaching-mode-switcher" aria-label="教學版本切換">
         <span>教學版本</span>
-        <button className={mode === 'desktop' ? 'active' : ''} onClick={() => setMode('desktop')}>電腦版</button>
-        <button className={mode === 'mobile' ? 'active' : ''} onClick={() => setMode('mobile')}>手機版</button>
+        <button className={mode === 'desktop' ? 'active' : ''} onClick={() => switchMode('desktop')}>電腦版</button>
+        <button className={mode === 'mobile' ? 'active' : ''} onClick={() => switchMode('mobile')}>手機版</button>
       </div>
     </>
   );

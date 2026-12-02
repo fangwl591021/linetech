@@ -38,6 +38,7 @@ type FormatType =
 
 interface Props {
   onBack: () => void;
+  initialCouponId?: string;
 }
 
 const formatRows: Array<Array<{ type: FormatType; icon: typeof MessageCircle }>> = [
@@ -62,8 +63,9 @@ const formatRows: Array<Array<{ type: FormatType; icon: typeof MessageCircle }>>
   ]
 ];
 
-export function MobileBroadcastSimulator({ onBack }: Props) {
-  const [page, setPage] = useState<BroadcastPage>('list');
+export function MobileBroadcastSimulator({ onBack, initialCouponId }: Props) {
+  const [page, setPage] = useState<BroadcastPage>(initialCouponId ? 'create' : 'list');
+  const [returnToCoupon, setReturnToCoupon] = useState(Boolean(initialCouponId));
   const [status, setStatus] = useState<RecordStatus>('已預約傳送');
   const [records, setRecords] = useState<BroadcastRecord[]>(readRecords);
   const [recordId,setRecordId] = useState<string | null>(null);
@@ -71,10 +73,10 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
   const [scheduleTime,setScheduleTime] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [slots, setSlots] = useState<Array<FormatType | null>>([null, null, null]);
+  const [slots, setSlots] = useState<Array<FormatType | null>>([initialCouponId ? '優惠券' : null, null, null]);
   const [activeSlot, setActiveSlot] = useState(0);
   const [toast, setToast] = useState('');
-  const [textValues, setTextValues] = useState<Record<number, string>>({});
+  const [textValues, setTextValues] = useState<Record<number, string>>(initialCouponId ? { 0: initialCouponId } : {});
   const [audience, setAudience] = useState<'所有好友' | '依屬性篩選'>('所有好友');
   const [scheduled, setScheduled] = useState(false);
   const [postToFeed, setPostToFeed] = useState(false);
@@ -109,6 +111,9 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
 
   const assets=useAssets();
   const couponOptions=usableCoupons(assets);
+  const hasReferralCoupon = slots.some((slot, index) => slot === '優惠券' &&
+    couponOptions.some(coupon => coupon.id === textValues[index] && coupon.type === '好友介紹'));
+  const canPostToFeed = slots.filter(Boolean).length === 1 && !hasReferralCoupon;
   const optionsFor=(slot:FormatType)=>slot==='優惠券'?couponOptions:slot==='圖文訊息'?assets.richMessages:[];
   const assetFor=(slot:FormatType,i:number)=>optionsFor(slot).find(x=>x.id===textValues[i]);
   const valid = Boolean(slots[0]) && slots.every((slot,i)=>!slot || (slot==='文字' ? Boolean(textValues[i]?.trim()) : slot==='照片' ? Boolean(photos[i]) : ['優惠券','圖文訊息'].includes(slot)?Boolean(assetFor(slot,i)):slot==='貼圖'?Boolean(textValues[i]):false));
@@ -119,8 +124,9 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
   };
   const saveRecord = (nextStatus:RecordStatus) => {
     const id=recordId || String(Date.now())+'-'+Math.random().toString(36).slice(2);
-    const record:BroadcastRecord={id,status:nextStatus,slots:[...slots],values:{...textValues},photos:{...photos},scheduled,scheduleTime,audience,postToFeed:postToFeed&&slots.filter(Boolean).length===1,limitEnabled,limitCount,updatedAt:new Date().toISOString()};
+    const record:BroadcastRecord={id,status:nextStatus,slots:[...slots],values:{...textValues},photos:{...photos},scheduled,scheduleTime,audience,postToFeed:postToFeed&&canPostToFeed,limitEnabled,limitCount,updatedAt:new Date().toISOString()};
     if(!persist([record,...records.filter(x=>x.id!==id)]))return;
+    setReturnToCoupon(false);
     setRecordId(id); setStatus(nextStatus); setPage('list');
     flash(nextStatus==='草稿'?'草稿已儲存於本機':nextStatus==='已預約傳送'?'已建立模擬預約（不會真的發送）':'模擬傳送完成（未使用 LINE API）');
   };
@@ -148,7 +154,7 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
       {page === 'list' ? (
         <>
           <div className="broadcast-latest-header">
-            <button onClick={onBack}><ChevronLeft size={31}/></button>
+            <button aria-label="返回" onClick={onBack}><ChevronLeft size={31}/></button>
             <strong>群發訊息</strong>
             <span/>
           </div>
@@ -175,7 +181,7 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
       ) : page === 'create' ? (
         <>
           <div className="broadcast-latest-header">
-            <button onClick={() => setPage('list')}><ChevronLeft size={31}/></button>
+            <button aria-label="返回" onClick={returnToCoupon ? onBack : () => setPage('list')}><ChevronLeft size={31}/></button>
             <strong>建立</strong>
             <button className="broadcast-latest-preview-link" onClick={() => setPreviewOpen(true)}>預覽</button>
           </div>
@@ -276,7 +282,7 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
       ) : (
         <>
           <div className="broadcast-latest-header">
-            <button onClick={() => setPage('create')}><ChevronLeft size={31}/></button>
+            <button aria-label="返回" onClick={() => setPage('create')}><ChevronLeft size={31}/></button>
             <strong>群發訊息設定</strong>
             <span/>
           </div>
@@ -299,7 +305,7 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
               <h3>群發訊息設定</h3>
               <label className="broadcast-switch-latest">
                 <span>同步張貼至貼文串</span>
-                <input type="checkbox" checked={postToFeed&&slots.filter(Boolean).length===1} disabled={slots.filter(Boolean).length>1} onChange={e => setPostToFeed(e.target.checked)}/>
+                <input type="checkbox" checked={postToFeed&&canPostToFeed} disabled={!canPostToFeed} onChange={e => setPostToFeed(e.target.checked)}/>
               </label>
               <label className="broadcast-switch-latest">
                 <span>指定群發訊息則數</span>
