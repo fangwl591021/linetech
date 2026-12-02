@@ -5,9 +5,12 @@ import { RichMenuLanding } from './components/RichMenuLanding';
 import { RichMenuEditor } from './components/RichMenuEditor';
 import { PhoneSimulator } from './components/PhoneSimulator';
 import { TemplateModal } from './components/TemplateModal';
+import { CouponManager } from './components/CouponManager';
+import type { CouponPracticeSession } from './components/CouponPreview';
 import { defaultTemplate, templates } from './domain/templates';
 import { resolveMenuTemplate } from './domain/menuGenerator';
 import type { RichMenuDraft } from './domain/types';
+import { useAssets, usableCoupons } from './mobile/trainingAssets';
 
 const STORAGE_KEY = 'linetech.richmenu.v01';
 
@@ -51,6 +54,7 @@ function loadDraft(): RichMenuDraft {
 }
 
 export default function App() {
+  const [module, setModule] = useState<'rich-menu'|'coupon'>('rich-menu');
   const [page, setPage] = useState<'landing'|'editor'>('landing');
   const [draft, setDraft] = useState<RichMenuDraft>(() => loadDraft());
   const [templateOpen, setTemplateOpen] = useState(false);
@@ -61,6 +65,11 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(draft.initialDisplay === 'show');
   const [toast, setToast] = useState('');
+  const [couponId, setCouponId] = useState<string | null>(null);
+  const [couponSessions, setCouponSessions] = useState<Record<string, CouponPracticeSession>>({});
+  const assets = useAssets();
+  const coupons = usableCoupons(assets);
+  const openedCoupon = assets.coupons.find(coupon => coupon.id === couponId && coupon.status === 'saved');
 
   const template = useMemo(() => resolveMenuTemplate(draft.templateId, draft.customTemplate), [draft.templateId, draft.customTemplate]);
 
@@ -68,7 +77,18 @@ export default function App() {
     setMenuOpen(draft.initialDisplay === 'show');
   }, [draft.initialDisplay]);
 
-  const save = () => {
+  const save = (asDraft = false) => {
+    const invalidCoupon = !asDraft && template?.areas.find(area => {
+      const action = draft.actions[area.id];
+      if (action?.type !== 'coupon') return false;
+      if (!action.couponId) return !action.value.trim();
+      return !action.label?.trim() || !coupons.some(coupon => coupon.id === action.couponId);
+    });
+    if (invalidCoupon) {
+      setToast(`請為區域 ${invalidCoupon.id} 選擇可用的優惠券並填寫動作標籤。`);
+      window.setTimeout(() => setToast(''), 3500);
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
       setToast('已儲存於本機瀏覽器');
@@ -91,6 +111,7 @@ export default function App() {
     const action = draft.actions[areaId];
     setNotice(null);
     setWebView(null);
+    setCouponId(null);
     if (!action || action.type === 'none') {
       setNotice(`區域 ${areaId} 尚未設定動作`);
       return;
@@ -106,7 +127,15 @@ export default function App() {
       return;
     }
     if (action.type === 'coupon') {
-      setNotice(`優惠券：${action.value || '尚未命名的優惠券'}（模擬）`);
+      if (action.couponId) {
+        if (assets.coupons.some(coupon => coupon.id === action.couponId && coupon.status === 'saved')) {
+          setCouponId(action.couponId);
+        } else {
+          setNotice('找不到已建立的優惠券');
+        }
+      } else {
+        setNotice(action.value ? `優惠券：${action.value}（舊稿模擬）` : '請先選擇已建立的優惠券');
+      }
       return;
     }
     if (action.type === 'reward') {
@@ -118,10 +147,14 @@ export default function App() {
     <div className="app-shell">
       <TopBar />
       <div className="body-shell">
-        <Sidebar active="rich-menu" />
+        <Sidebar active={module} onNavigate={next => { setModule(next); setCouponId(null); }} />
         <main className="main-stage">
           <div className="oa-workspace">
-            {page === 'landing' ? (
+            {module === 'coupon' ? <CouponManager
+              mode="desktop"
+              onBack={() => setModule('rich-menu')}
+              onOpenRichMenu={() => { setPage('editor'); setModule('rich-menu'); }}
+            /> : page === 'landing' ? (
               <RichMenuLanding onCreate={() => setPage('editor')} />
             ) : (
               <RichMenuEditor
@@ -132,10 +165,12 @@ export default function App() {
                 onOpenTemplate={() => { setPendingTemplateId(draft.templateId); setTemplateOpen(true); }}
                 onSave={save}
                 onBack={() => setPage('landing')}
+                coupons={coupons}
+                onOpenCoupons={() => { setModule('coupon'); setCouponId(null); }}
               />
             )}
           </div>
-          <PhoneSimulator
+          {module === 'rich-menu' && <PhoneSimulator
             draft={draft}
             template={template}
             teachingMode={teachingMode}
@@ -147,7 +182,13 @@ export default function App() {
             onCloseWebView={() => setWebView(null)}
             onToggleMenu={() => setMenuOpen(v => !v)}
             menuOpen={menuOpen}
-          />
+            coupon={openedCoupon}
+            couponSession={openedCoupon ? couponSessions[openedCoupon.id] : undefined}
+            onCouponSessionChange={session => {
+              if (openedCoupon) setCouponSessions(previous => ({ ...previous, [openedCoupon.id]:session }));
+            }}
+            onCloseCoupon={() => setCouponId(null)}
+          />}
         </main>
       </div>
       <TemplateModal

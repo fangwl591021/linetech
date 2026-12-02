@@ -4,6 +4,8 @@ export interface RichMenuAction {
   id: string;
   type: ActionType;
   value: string;
+  couponId?: string;
+  label?: string;
 }
 
 export interface Area {

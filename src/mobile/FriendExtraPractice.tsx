@@ -61,7 +61,7 @@ export function FriendExtraPractice({tool,onSelect,onCoupon}:{tool:FriendTool;on
  </>:tool==='referral'?<>
  <label className="friend-practice-label">選擇好友介紹優惠券<select value={data.referralId} onChange={e=>{update({referralId:e.target.value});setReferrals(0);setClaimed(false);}}><option value="">請選擇優惠券</option>{referralOptions.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
  {!referralOptions.length&&<button className="friend-green-button" onClick={onCoupon}>前往建立優惠券</button>}
- {referral&&<div className="friend-social-preview"><img className="friend-shared-image" src={referral.image} alt="推薦優惠券"/><strong>{referral.name}</strong><p>推薦進度：{referrals} / {Number(referral.referrals)||1}</p><button className="friend-green-button" disabled={claimed||referrals>=(Number(referral.referrals)||1)} onClick={()=>setReferrals(v=>v+1)}>模擬介紹好友</button><button className="friend-outline-button" disabled={claimed||referrals<(Number(referral.referrals)||1)} onClick={()=>setClaimed(true)}>{claimed?'已模擬領取':'模擬領取優惠券'}</button></div>}
+ {referral&&<div className="friend-social-preview">{(referral.introductionImage||referral.image)&&<img className="friend-shared-image" src={referral.introductionImage||referral.image} alt="推薦優惠券"/>}<strong>{referral.name}</strong><p>推薦進度：{referrals} / {Number(referral.referrals)||1}</p><button className="friend-green-button" disabled={claimed||referrals>=(Number(referral.referrals)||1)} onClick={()=>setReferrals(v=>v+1)}>模擬介紹好友</button><button className="friend-outline-button" disabled={claimed||referrals<(Number(referral.referrals)||1)} onClick={()=>setClaimed(true)}>{claimed?'已模擬領取':'模擬領取優惠券'}</button></div>}
  </>:null}
  {feedback&&<p role="status">{feedback}</p>}
  </div>;

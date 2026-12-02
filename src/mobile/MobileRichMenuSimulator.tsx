@@ -170,6 +170,7 @@ export function MobileRichMenuSimulator() {
   const canNext = Boolean(selectedTemplate && imageDataUrl);
   const currentMenu=menuRecords.find(record=>menuState(record)==='current');
   const isMenuEditor=['step1','step2','step3'].includes(page);
+  const isCouponLesson = page === 'feature' && activeFeature === 'coupon';
   const shownTemplate=isMenuEditor?selectedTemplate:resolveMenuTemplate(currentMenu?.templateId,currentMenu?.customTemplate);
   const shownImage = shownTemplate ? (isMenuEditor ? imageDataUrl : currentMenu?.imageDataUrl ?? '') : '';
   const shownConfig=isMenuEditor?menuConfig:currentMenu?.config??emptyMenu;
@@ -378,7 +379,12 @@ export function MobileRichMenuSimulator() {
           )}
 
           {page === 'feature' && (
-            activeFeature==='addfriend'?<FriendGrowthPage tool={friendTool} onSelect={setFriendTool} onBack={()=>{setFriendTool(null);setPage('home');}}/>:<MobileFeaturePage feature={activeFeature} onBack={() => setPage('home')} />
+            activeFeature==='addfriend'?<FriendGrowthPage tool={friendTool} onSelect={setFriendTool} onBack={()=>{setFriendTool(null);setPage('home');}}/>:<MobileFeaturePage
+              feature={activeFeature}
+              onBack={() => setPage('home')}
+              onOpenRichMenu={() => openFeature('rich-menu')}
+              onOpenBroadcast={() => openFeature('broadcast')}
+            />
           )}
 
           {page==='menu-list'&&<MobileMenuList records={menuRecords} tab={menuTab} onTab={setMenuTab} onCreate={createMenu} onEdit={editMenu} onBack={()=>setPage('home')} onHelp={()=>setMenuHelp(v=>!v)}/>}
@@ -498,7 +504,10 @@ export function MobileRichMenuSimulator() {
 
         <aside className="mobile-teaching-panel" aria-label="教學輔助區" tabIndex={0}>
           <span className="teacher-only">教學輔助區・非 LINE 官方畫面</span>
-          {page==='feature'&&activeFeature==='addfriend'?<FriendGrowthPractice tool={friendTool} onSelect={setFriendTool} onCoupon={()=>openFeature('coupon')}/>:page==='feature'&&activeFeature==='autoreply'?<><h2>自動回應訊息｜操作與測試</h2><p>先建立標題、選擇回應類型並登錄關鍵字，點「下一步」設定訊息，啟用後在右側測試。</p><div className="mobile-teaching-note"><strong>目前回應設定</strong><span>全域自動回應：{training.autoEnabled?'開啟':'關閉'}・已啟用規則：{training.rules.filter(r=>r.enabled).length} 筆</span>{training.rules.filter(r=>r.enabled).map(r=><span key={r.id}>{r.title||r.keyword||'自動回應'}：{(r.keywords??(r.keyword?[r.keyword]:[])).join('、')||'未登錄關鍵字'}</span>)}</div><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer">LINE 官方操作手冊</a><details className="auto-reference"><summary>畫面依據與驗證範圍</summary><p>列表及建立頁依 2026.11.25 台灣 iOS 實機截圖重製。Default 初始停用，未見實際回覆內容。指定日期或時間、後續訊息設定頁及右上狀態選單仍待台灣實機核對。</p><a href="https://www.lycbiz.com/jp/manual/OfficialAccountManager/Auto-response-messages/" target="_blank" rel="noreferrer">日本官方手冊（未核對頁面參考）</a><a href="https://tw.linebiz.com/skill/courses/oafeature/line-oa-auto-reply/" target="_blank" rel="noreferrer">台灣官方課程</a></details></>:page==='feature'&&activeFeature==='welcome'?<><h2>加入好友的歡迎訊息｜測試</h2><p>儲存歡迎訊息後，點「模擬加入好友」確認顧客端收到的內容。</p></>:page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?<><h2>手機版圖文選單｜操作與測試</h2><p>管理列表及內容設定（1/3）依 2026.11.25 台灣 iOS 實機截圖重製；後續設定頁仍為教學模擬。</p>
+          {isCouponLesson ? <><h2>優惠券｜操作與測試</h2>
+            <p>先建立優惠券，再到圖文選單或群發訊息選用。列表中的「預覽」可練習顧客領券及核銷。</p>
+            <a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-coupon/" target="_blank" rel="noreferrer">LINE 官方優惠券手冊</a>
+          </> :page==='feature'&&activeFeature==='addfriend'?<FriendGrowthPractice tool={friendTool} onSelect={setFriendTool} onCoupon={()=>openFeature('coupon')}/>:page==='feature'&&activeFeature==='autoreply'?<><h2>自動回應訊息｜操作與測試</h2><p>先建立標題、選擇回應類型並登錄關鍵字，點「下一步」設定訊息，啟用後在右側測試。</p><div className="mobile-teaching-note"><strong>目前回應設定</strong><span>全域自動回應：{training.autoEnabled?'開啟':'關閉'}・已啟用規則：{training.rules.filter(r=>r.enabled).length} 筆</span>{training.rules.filter(r=>r.enabled).map(r=><span key={r.id}>{r.title||r.keyword||'自動回應'}：{(r.keywords??(r.keyword?[r.keyword]:[])).join('、')||'未登錄關鍵字'}</span>)}</div><a href="https://tw.linebiz.com/manual/line-official-account/oa-manager-autoreply/" target="_blank" rel="noreferrer">LINE 官方操作手冊</a><details className="auto-reference"><summary>畫面依據與驗證範圍</summary><p>列表及建立頁依 2026.11.25 台灣 iOS 實機截圖重製。Default 初始停用，未見實際回覆內容。指定日期或時間、後續訊息設定頁及右上狀態選單仍待台灣實機核對。</p><a href="https://www.lycbiz.com/jp/manual/OfficialAccountManager/Auto-response-messages/" target="_blank" rel="noreferrer">日本官方手冊（未核對頁面參考）</a><a href="https://tw.linebiz.com/skill/courses/oafeature/line-oa-auto-reply/" target="_blank" rel="noreferrer">台灣官方課程</a></details></>:page==='feature'&&activeFeature==='welcome'?<><h2>加入好友的歡迎訊息｜測試</h2><p>儲存歡迎訊息後，點「模擬加入好友」確認顧客端收到的內容。</p></>:page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?<><h2>手機版圖文選單｜操作與測試</h2><p>管理列表及內容設定（1/3）依 2026.11.25 台灣 iOS 實機截圖重製；後續設定頁仍為教學模擬。</p>
             <ol className="menu-training-steps">
               <li className="done"><b>1</b><div><strong>主頁</strong><span>點選「圖文選單」</span></div></li>
               <li className={page==='menu-list'?'active':'done'}><b>2</b><div><strong>圖文選單管理</strong><span>目前顯示的選單、已預約、待設定；點「建立」</span></div></li>
@@ -519,7 +528,7 @@ export function MobileRichMenuSimulator() {
             {isMenuEditor&&canNext&&imageName&&<div className="mobile-teaching-note"><div className="mobile-file-status">已選擇：{imageName}</div>{menuLabels.length>0&&<div className="linetech-label-summary">選單文字：{menuLabels.join('・')}</div>}<button className="menu-library-shortcut" onClick={()=>persistMenu(true)}>儲存本機教學草稿</button></div>}</>:<><h2>教學控制台</h2>
           <p>首頁與群發入口依最新實機截圖；圖文選單後續步驟依官方規則建立，畫面仍待新版 App 核對。</p></>}
           {menuError&&<p role="alert" className="menu-practice-error">{menuError}</p>}
-          {!(page==='feature'&&activeFeature==='addfriend')&&<CustomerPractice template={page==='feature'&&['autoreply','welcome'].includes(activeFeature)?null:shownTemplate} image={shownImage} config={shownConfig} context={page==='feature'&&activeFeature==='autoreply'?'reply':page==='feature'&&activeFeature==='welcome'?'welcome':page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?'menu':'general'}/>} 
+          {!isCouponLesson&&!(page==='feature'&&activeFeature==='addfriend')&&<CustomerPractice template={page==='feature'&&['autoreply','welcome'].includes(activeFeature)?null:shownTemplate} image={shownImage} config={shownConfig} context={page==='feature'&&activeFeature==='autoreply'?'reply':page==='feature'&&activeFeature==='welcome'?'welcome':page==='menu-list'||page==='step1'||page==='step2'||page==='step3'?'menu':'general'}/>}
           {page==='home'&&<><div className="mobile-teaching-note"><strong>跨功能練習</strong><span>先在歡迎訊息或自動回應儲存內容，再模擬加入好友或輸入關鍵字。圖文選單的文字動作也會觸發相同回應規則。</span></div>
           <div className="mobile-teaching-note"><strong>實作練習・素材與回應設定</strong><span>完成條件以已儲存的本機資料判斷，不以點過按鈕計算；此區非 LINE 官方功能。</span>
             <div className="training-checkpoints">

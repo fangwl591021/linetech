@@ -12,10 +12,11 @@ import {
 } from 'lucide-react';
 
 interface SidebarProps {
-  active: 'rich-menu';
+  active: 'rich-menu' | 'coupon';
+  onNavigate: (page: SidebarProps['active']) => void;
 }
 
-export function Sidebar({ active }: SidebarProps) {
+export function Sidebar({ active, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar">
       <NavItem icon={<Megaphone size={19}/>} label="群發訊息" />
@@ -28,6 +29,8 @@ export function Sidebar({ active }: SidebarProps) {
       <div className="sidebar-divider" />
       <NavItem icon={<PackageOpen size={19}/>} label="訊息項目" />
       <NavItem icon={<Users size={19}/>} label="推廣相關" />
+      <button type="button" className={`subnav desktop-subnav${active === 'coupon' ? ' active' : ''}`}
+        aria-current={active === 'coupon' ? 'page' : undefined} onClick={() => onNavigate('coupon')}>優惠券</button>
 
       <div className="sidebar-divider" />
       <div className="nav-group open">
@@ -35,7 +38,8 @@ export function Sidebar({ active }: SidebarProps) {
           <MessagesSquare size={19}/><span>聊天室相關</span><span className="arrow">⌄</span>
         </div>
         <div className="subnav">加入好友的歡迎訊息</div>
-        <div className={`subnav ${active === 'rich-menu' ? 'active' : ''}`}>圖文選單</div>
+        <button type="button" className={`subnav desktop-subnav${active === 'rich-menu' ? ' active' : ''}`}
+          aria-current={active === 'rich-menu' ? 'page' : undefined} onClick={() => onNavigate('rich-menu')}>圖文選單</button>
       </div>
 
       <NavItem icon={<Database size={19}/>} label="資料管理" />

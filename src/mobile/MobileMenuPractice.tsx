@@ -3,6 +3,7 @@ import type { RichMenuTemplate, ActionType } from '../domain/types';
 import { isSafeMenuUri } from '../domain/menuGenerator';
 import { useTraining, resolveRule, ruleMessages, welcomeText } from './trainingState';
 import { useAssets, usableCoupons } from './trainingAssets';
+import { CouponPreview, grantCouponForPractice, type CouponPracticeSession } from '../components/CouponPreview';
 
 export interface MobileMenuConfig {
   title:string; start:string; end:string; barText:string; show:boolean;
@@ -50,14 +51,10 @@ export function CustomerPractice({template,image,config,context='menu'}:{templat
   const training=useTraining();
   const assets=useAssets();
   const [openedAsset,setOpenedAsset]=useState<string|null>(null);
-  const [claims,setClaims]=useState<Record<string,'claimed'|'used'>>({});
+  const [couponSessions,setCouponSessions]=useState<Record<string,CouponPracticeSession>>({});
   const [points,setPoints]=useState(0);
-  const [referrals,setReferrals]=useState<Record<string,number>>({});
-  const [draws,setDraws]=useState<Record<string,boolean>>({});
   const [rewardTaken,setRewardTaken]=useState(false);
   const coupon=assets.coupons.find(c=>c.id===openedAsset&&c.status==='saved');
-  const day=new Date();const today=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
-  const couponActive=Boolean(coupon&&coupon.start<=today&&coupon.end>=today);
   const [messages,setMessages]=useState<ChatMessage[]>([]);
   const [text,setText]=useState('');
   const [open,setOpen]=useState(config.show);
@@ -80,9 +77,16 @@ export function CustomerPractice({template,image,config,context='menu'}:{templat
     {template&&image&&<button className="customer-chatbar" onClick={()=>setOpen(v=>!v)}>{config.barText||'選單'} {open?'⌄':'⌃'}</button>}<form className="customer-input" onSubmit={e=>{e.preventDefault();send(text);}}><input aria-label="顧客訊息" placeholder="輸入關鍵字" value={text} onChange={e=>setText(e.target.value)}/><button disabled={!text.trim()}>傳送</button></form></div>
     {openedAsset&&<div className="customer-asset-panel">
     <button className="customer-asset-close" onClick={()=>setOpenedAsset(null)}>返回聊天室</button>
-    {coupon?<><img src={coupon.image} alt="優惠券"/><h3>{coupon.name}</h3><p>{coupon.start} ～ {coupon.end}</p><p>{coupon.details}</p><p>{coupon.condition}</p>
-      {!couponActive?<p>目前非有效期間</p>:claims[coupon.id]==='used'?<p>已核銷</p>:claims[coupon.id]==='claimed'?<button onClick={()=>{if(coupon.singleUse)setClaims(v=>({...v,[coupon.id]:'used'}));setNotice('教學核銷成功');}}>模擬核銷</button>:coupon.type==='抽獎'?<button disabled={draws[coupon.id]!==undefined} onClick={()=>{const win=Math.random()*100<Number(coupon.chance);setDraws(v=>({...v,[coupon.id]:win}));if(win)setClaims(v=>({...v,[coupon.id]:'claimed'}));setNotice(win?'模擬中獎':'本次未中獎');}}>模擬抽獎</button>:coupon.type==='好友介紹'?<><button onClick={()=>setReferrals(v=>({...v,[coupon.id]:(v[coupon.id]||0)+1}))}>模擬介紹一位好友（{referrals[coupon.id]||0}/{coupon.referrals}）</button><button disabled={(referrals[coupon.id]||0)<Number(coupon.referrals)} onClick={()=>setClaims(v=>({...v,[coupon.id]:'claimed'}))}>領取優惠券</button></>:<button onClick={()=>setClaims(v=>({...v,[coupon.id]:'claimed'}))}>領取優惠券</button>}
-    </>:openedAsset==='reward'&&assets.reward?<><h3>集點卡</h3><div className="stamp-preview" style={{background:assets.reward.color}}><div className="stamp-dots">{Array.from({length:assets.reward.goal},(_,i)=><i key={i} style={{background:i<points?'#20382a':'#fff'}}/>)}</div><strong style={{color:'#fff'}}>{points} / {assets.reward.goal}</strong></div><button disabled={points>=assets.reward.goal} onClick={()=>setPoints(p=>Math.min(p+1,assets.reward!.goal))}>模擬發放 1 點</button><button disabled={points<assets.reward.goal||rewardTaken} onClick={()=>{setRewardTaken(true);setOpenedAsset(assets.reward!.couponId);setClaims(v=>({...v,[assets.reward!.couponId]:'claimed'}));}}>領取滿點禮</button></>:<p>找不到素材</p>}
+    {coupon?<CouponPreview key={coupon.id} coupon={coupon} session={couponSessions[coupon.id]}
+      onSessionChange={session=>setCouponSessions(current=>({...current,[coupon.id]:session}))} />
+    :openedAsset==='reward'&&assets.reward?<><h3>集點卡</h3><div className="stamp-preview" style={{background:assets.reward.color}}><div className="stamp-dots">{Array.from({length:assets.reward.goal},(_,i)=><i key={i} style={{background:i<points?'#20382a':'#fff'}}/>)}</div><strong style={{color:'#fff'}}>{points} / {assets.reward.goal}</strong></div><button disabled={points>=assets.reward.goal} onClick={()=>setPoints(p=>Math.min(p+1,assets.reward!.goal))}>模擬發放 1 點</button><button disabled={points<assets.reward.goal||rewardTaken} onClick={()=>{
+      const couponId=assets.reward?.couponId;
+      if (!couponId) return;
+      setRewardTaken(true);
+      setOpenedAsset(couponId);
+      setCouponSessions(current=>current[couponId]?.claims?.length ? current :
+        {...current,[couponId]:grantCouponForPractice(current[couponId])});
+    }}>領取滿點禮</button></>:<p>找不到素材</p>}
     <small>教學測試資料，不會發放真實票券或點數。</small>
     </div>}
     {notice&&<p role="status">{notice}</p>}

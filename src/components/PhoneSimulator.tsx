@@ -1,5 +1,7 @@
 import { Menu, Search, SquareUserRound } from 'lucide-react';
 import type { RichMenuDraft, RichMenuTemplate } from '../domain/types';
+import type { Coupon } from '../mobile/trainingAssets';
+import { CouponPreview, type CouponPracticeSession } from './CouponPreview';
 
 interface Props {
   draft: RichMenuDraft;
@@ -13,9 +15,13 @@ interface Props {
   onToggleMenu: () => void;
   menuOpen: boolean;
   onToggleTeaching: () => void;
+  coupon?: Coupon;
+  couponSession?: CouponPracticeSession;
+  onCouponSessionChange: (session:CouponPracticeSession) => void;
+  onCloseCoupon: () => void;
 }
 
-export function PhoneSimulator({ draft, template, teachingMode, onAreaClick, messages, webView, notice, onCloseWebView, onToggleMenu, menuOpen, onToggleTeaching }: Props) {
+export function PhoneSimulator({ draft, template, teachingMode, onAreaClick, messages, webView, notice, onCloseWebView, onToggleMenu, menuOpen, onToggleTeaching, coupon, couponSession, onCouponSessionChange, onCloseCoupon }: Props) {
   return (
     <aside className="simulator-panel">
       <div className="simulator-title">
@@ -38,6 +44,10 @@ export function PhoneSimulator({ draft, template, teachingMode, onAreaClick, mes
             {notice && <div className="sim-notice">{notice}</div>}
           </div>
           {webView && <div className="webview-mock"><div className="webview-head"><button onClick={onCloseWebView}>×</button><strong>LINE WebView</strong></div><div className="webview-body"><div className="globe">🌐</div><strong>模擬開啟網址</strong><code>{webView}</code><p>教學模式不會真的離開目前畫面。</p></div></div>}
+          {coupon && <section className="desktop-coupon-preview" aria-label="顧客優惠券練習">
+            <button type="button" className="btn secondary small" onClick={onCloseCoupon} autoFocus>關閉優惠券預覽</button>
+            <CouponPreview key={coupon.id} coupon={coupon} session={couponSession} onSessionChange={onCouponSessionChange} />
+          </section>}
           {menuOpen && template && <div className="rich-menu-preview" style={{ aspectRatio: template.aspectRatio }}>
             {draft.imageDataUrl ? <img src={draft.imageDataUrl} alt="Rich Menu"/> : <div className="rich-menu-placeholder">請在左側選擇圖片</div>}
             {template.areas.map(a => (

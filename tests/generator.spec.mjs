@@ -270,22 +270,30 @@ test('desktop action and chat-bar edits survive reopening the generator for a vi
 });
 
 test('desktop visual edits retain a coupon action but selecting another design replaces it even with matching message text', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('linetech.training.assets.v1', JSON.stringify({ coupons:[{
+      id:'practice-coupon', name:'教學優惠券', type:'無條件', start:'2020-01-01', end:'2099-12-31',
+      details:'適用於教學練習', image:'', publicListing:false, singleUse:true, code:'', condition:'',
+      chance:'50', winnerLimit:'', referrals:'1', status:'saved'
+    }] }));
+  });
   await desktopEditor(page);
   const frame = await openGenerator(page);
   await expect(frame.locator('#actionValue')).toHaveValue('查看菜單');
   await applyGenerator(page, frame);
   const firstAction = page.locator('.action-card').first();
-  await firstAction.locator('select').selectOption('coupon');
-  await firstAction.locator('input').fill('教學優惠券');
+  await firstAction.getByLabel('類型', { exact:true }).selectOption('coupon');
+  await firstAction.getByLabel('選擇優惠券', { exact:true }).selectOption('practice-coupon');
 
   await page.getByRole('button', { name: '選單生成器', exact: true }).click();
   const visualEdit = generatorFrame(page);
   await visualEdit.locator('#style').selectOption('wave');
   await applyGenerator(page, visualEdit);
-  await expect(firstAction.locator('select')).toHaveValue('coupon');
-  await expect(firstAction.locator('input')).toHaveValue('教學優惠券');
+  await expect(firstAction.getByLabel('類型', { exact:true })).toHaveValue('coupon');
+  await expect(firstAction.getByLabel('選擇優惠券', { exact:true })).toHaveValue('practice-coupon');
   await page.locator('.rich-menu-preview .hotspot').first().click();
-  await expect(page.locator('.sim-notice')).toContainText('教學優惠券');
+  await expect(page.locator('.desktop-coupon-preview')).toContainText('教學優惠券');
+  await page.getByRole('button', { name:'關閉優惠券預覽', exact:true }).click();
 
   await page.getByRole('button', { name: '選單生成器', exact: true }).click();
   const replacement = generatorFrame(page);

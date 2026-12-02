@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Expand, List } from 'lucide-react';
-import type { ActionType, RichMenuDraft, RichMenuTemplate } from '../domain/types';
+import type { ActionType, RichMenuAction, RichMenuDraft, RichMenuTemplate } from '../domain/types';
+import type { Coupon } from '../mobile/trainingAssets';
 import { readRichMenuImage, templates } from '../domain/templates';
 import { DesktopPresetLibrary } from './DesktopPresetLibrary';
 import type { DesktopPresetResult } from './DesktopPresetLibrary';
@@ -13,8 +14,10 @@ interface Props {
   needsOfficialLayout: boolean;
   onChange: (draft: RichMenuDraft) => void;
   onOpenTemplate: () => void;
-  onSave: () => void;
+  onSave: (asDraft?: boolean) => void;
   onBack: () => void;
+  coupons: Coupon[];
+  onOpenCoupons: () => void;
 }
 
 const actionLabels: Record<ActionType, string> = {
@@ -25,7 +28,7 @@ const actionLabels: Record<ActionType, string> = {
   reward: '集點卡'
 };
 
-export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange, onOpenTemplate, onSave, onBack }: Props) {
+export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange, onOpenTemplate, onSave, onBack, coupons, onOpenCoupons }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const latestDraft = useRef(draft);
   const uploadVersion = useRef(0);
@@ -42,12 +45,12 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
 
   const patch = <K extends keyof RichMenuDraft>(key: K, value: RichMenuDraft[K]) => onChange({ ...draft, [key]: value });
 
-  const setAction = (id: string, type: ActionType, value = '') => {
+  const setAction = (id: string, type: ActionType, value = '', extras?: Pick<RichMenuAction,'couponId'|'label'>) => {
     onChange({
       ...draft,
       actions: {
         ...draft.actions,
-        [id]: { id, type, value }
+        [id]: { id, type, value, ...extras }
       }
     });
   };
@@ -69,13 +72,9 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
   const applyPreset = (result: DesktopPresetResult) => {
     const nextTemplate = templates.find(item => item.id === result.preset.templateId) ?? template;
     const nextActions = Object.fromEntries(
-      nextTemplate.areas.map((area, index) => [
+      nextTemplate.areas.map(area => [
         area.id,
-        {
-          id: area.id,
-          type: draft.actions[area.id]?.type ?? 'none',
-          value: draft.actions[area.id]?.value ?? ''
-        }
+        draft.actions[area.id] ?? { id:area.id, type:'none' as const, value:'' }
       ])
     );
     setImageError('');
@@ -114,9 +113,9 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
     <section className="workspace-content editor-page">
       <div className="page-title rich-title-row">
         <div><h1>圖文選單</h1><p>可建立或編輯用戶可用的選單，於聊天室中提供多種功能及各類資訊讓好友進行查詢。</p></div>
-        <button className="btn primary" onClick={onSave}>儲存</button>
+        <button className="btn primary" onClick={() => onSave()}>儲存</button>
       </div>
-      <div className="editor-toolbar"><button className="btn secondary" onClick={onSave}>儲存草稿</button></div>
+      <div className="editor-toolbar"><button className="btn secondary" onClick={() => onSave(true)}>儲存草稿</button></div>
 
       <section className="form-section">
         <h2>基本設定</h2>
@@ -173,15 +172,36 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
             <div className="action-head"><span>動作</span><div><button className="icon-btn"><List size={17}/></button><button className="icon-btn active"><Expand size={17}/></button></div></div>
             <div className="action-list">
               {!needsOfficialLayout && template.areas.map(area => {
-                const action = draft.actions[area.id] ?? { id: area.id, type: 'none' as ActionType, value: '' };
+                const action:RichMenuAction = draft.actions[area.id] ?? { id:area.id, type:'none', value:'' };
                 const isOpen = expanded === area.id;
                 return <div className="action-card" key={area.id}>
                   <button className="action-card-head" onClick={() => setExpanded(isOpen ? '' : area.id)}><span>⌄</span><b>{area.id}</b></button>
                   {isOpen && <div className="action-card-body">
-                    <label><span>類型</span><select value={action.type} onChange={e=>setAction(area.id,e.target.value as ActionType,'')}>
+                    <label><span>類型</span><select aria-label="類型" value={action.type} onChange={e=>setAction(area.id,e.target.value as ActionType,'')}>
                       <option value="none">選擇</option><option value="coupon">優惠券</option><option value="url">網址</option><option value="text">文字</option><option value="reward">集點卡</option>
                     </select></label>
-                    {action.type !== 'none' && <label><span>{actionLabels[action.type]}</span><input value={action.value} onChange={e=>setAction(area.id,action.type,e.target.value)} placeholder={placeholderFor(action.type)} /></label>}
+                    {action.type === 'coupon' ? <>
+                      <label><span>選擇優惠券</span>
+                        <select aria-label="選擇優惠券" value={action.couponId ?? ''} onChange={event => {
+                          const selected = coupons.find(coupon => coupon.id === event.target.value);
+                          setAction(area.id, 'coupon', selected?.name ?? '', {
+                            couponId:selected?.id,
+                            label:action.label ?? selected?.name.slice(0, 20) ?? ''
+                          });
+                        }}>
+                          <option value="">請選擇已建立的優惠券</option>
+                          {action.couponId && !coupons.some(coupon => coupon.id === action.couponId) &&
+                            <option value={action.couponId} disabled>{action.value || '原優惠券'}（目前無法選用）</option>}
+                          {coupons.map(coupon => <option key={coupon.id} value={coupon.id}>{coupon.name}</option>)}
+                        </select>
+                      </label>
+                      <label><span>動作標籤</span><input maxLength={20} value={action.label ?? ''}
+                        onChange={event => setAction(area.id, 'coupon', action.value, {
+                          couponId:action.couponId, label:event.target.value
+                        })} /></label>
+                      {!action.couponId && action.value && <p>舊草稿的優惠券名稱：{action.value}</p>}
+                      <button type="button" className="btn secondary small" onClick={onOpenCoupons}>前往優惠券管理</button>
+                    </> : action.type !== 'none' && <label><span>{actionLabels[action.type]}</span><input value={action.value} onChange={e=>setAction(area.id,action.type,e.target.value)} placeholder={placeholderFor(action.type)} /></label>}
                   </div>}
                 </div>;
               })}
@@ -196,7 +216,7 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
         </div>
       </section>
 
-      <div className="bottom-actions"><button className="btn secondary" onClick={onSave}>儲存草稿</button><button className="btn primary" onClick={onSave}>儲存</button></div>
+      <div className="bottom-actions"><button className="btn secondary" onClick={() => onSave(true)}>儲存草稿</button><button className="btn primary" onClick={() => onSave()}>儲存</button></div>
       <button className="back-list" onClick={onBack}>‹ 返回一覽</button>
 
       {libraryOpen&&<DesktopPresetLibrary open={true} onClose={() => setLibraryOpen(false)} onApply={applyPreset} />}
@@ -208,7 +228,6 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
 function placeholderFor(type: ActionType) {
   if (type === 'url') return 'https://example.com';
   if (type === 'text') return '輸入點擊後傳送的文字';
-  if (type === 'coupon') return '輸入模擬優惠券名稱';
   if (type === 'reward') return '輸入模擬集點卡名稱';
   return '';
 }

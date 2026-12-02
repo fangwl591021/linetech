@@ -209,7 +209,7 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
                       ) : (
                         <div className="broadcast-media-editor">
                           <div className="broadcast-text-editor-head"><strong>{slot}</strong><div><button onClick={()=>openSlot(index)}>變更</button><button aria-label="刪除訊息" onClick={()=>removeSlot(index)}><X size={15}/></button></div></div>
-                          {slot==='照片'?<><input type="file" aria-label="選擇照片" accept="image/jpeg,image/png" onChange={e=>uploadPhoto(index,e.target.files?.[0])}/>{photos[index]&&<img src={photos[index]} alt="訊息照片"/>}</>:['優惠券','圖文訊息'].includes(slot)?<><select aria-label={'選擇'+slot} value={textValues[index]||''} onChange={e=>setTextValues(v=>({...v,[index]:e.target.value}))}><option value="">請先建立並選擇{slot}</option>{optionsFor(slot).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>{assetFor(slot,index)&&<img src={assetFor(slot,index)?.image} alt={slot+'預覽'}/>}</>:slot==='貼圖'?<><p>教學用表情示意（非 LINE 官方貼圖）</p><div className="training-stickers">{['😊','👍','❤️','🎉','🙏','☕'].map(x=><button key={x} aria-pressed={textValues[index]===x} onClick={()=>setTextValues(v=>({...v,[index]:x}))}>{x}</button>)}</div></>:<p>此格式的內容選擇尚未核實，暫不可模擬傳送。</p>}
+                          {slot==='照片'?<><input type="file" aria-label="選擇照片" accept="image/jpeg,image/png" onChange={e=>uploadPhoto(index,e.target.files?.[0])}/>{photos[index]&&<img src={photos[index]} alt="訊息照片"/>}</>:['優惠券','圖文訊息'].includes(slot)?<><select aria-label={'選擇'+slot} value={textValues[index]||''} onChange={e=>setTextValues(v=>({...v,[index]:e.target.value}))}><option value="">請先建立並選擇{slot}</option>{optionsFor(slot).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>{assetFor(slot,index)?.image?<img src={assetFor(slot,index)?.image} alt={slot+'預覽'}/>:assetFor(slot,index)&&<p>{assetFor(slot,index)?.name}</p>}</>:slot==='貼圖'?<><p>教學用表情示意（非 LINE 官方貼圖）</p><div className="training-stickers">{['😊','👍','❤️','🎉','🙏','☕'].map(x=><button key={x} aria-pressed={textValues[index]===x} onClick={()=>setTextValues(v=>({...v,[index]:x}))}>{x}</button>)}</div></>:<p>此格式的內容選擇尚未核實，暫不可模擬傳送。</p>}
                         </div>
                       )
                     ) : (
@@ -265,7 +265,7 @@ export function MobileBroadcastSimulator({ onBack }: Props) {
                     ? <span>尚未新增訊息</span>
                     : slots.map((slot, index) => slot ? (
                       <div className="broadcast-preview-chip" key={index}>
-                        {slot === '文字' ? (textValues[index] || '未輸入文字') : slot==='照片' && photos[index] ? <img src={photos[index]} alt="照片預覽"/> : ['優惠券','圖文訊息'].includes(slot)&&assetFor(slot,index)?<><img src={assetFor(slot,index)?.image} alt={slot}/>{assetFor(slot,index)?.name}</>:slot==='貼圖'&&textValues[index]?textValues[index]:slot+'（待完成）'}
+                        {slot === '文字' ? (textValues[index] || '未輸入文字') : slot==='照片' && photos[index] ? <img src={photos[index]} alt="照片預覽"/> : ['優惠券','圖文訊息'].includes(slot)&&assetFor(slot,index)?<>{assetFor(slot,index)?.image&&<img src={assetFor(slot,index)?.image} alt={slot}/>}<span>{assetFor(slot,index)?.name}</span></>:slot==='貼圖'&&textValues[index]?textValues[index]:slot+'（待完成）'}
                       </div>
                     ) : null)}
                 </div>

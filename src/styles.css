@@ -38,6 +38,14 @@ button { cursor: pointer; }
 .sidebar-divider { height:1px;background:#ddd;margin:2px 0; }
 .subnav { padding:11px 0 11px 43px; font-size:15px; color:#333; }
 .subnav.active { color:var(--line-green-dark); font-weight:700; }
+.desktop-subnav { display:block; width:100%; border:0; background:transparent; text-align:left; }
+.desktop-subnav:hover { background:#eef5f0; }
+.desktop-subnav:focus-visible { outline:2px solid #177343; outline-offset:-2px; }
+.desktop-coupon-preview {
+  position:absolute; inset:30px 0 0; z-index:9; padding:14px;
+  background:#f6f8f5; overflow:auto; overscroll-behavior:contain;
+}
+.desktop-coupon-preview > button { margin-bottom:10px; }
 .main-stage { min-width:0; display:flex; flex:1; background:#fff; }
 .oa-workspace { flex:1; min-width:780px; border-right:1px solid #d8d8d8; }
 .workspace-content { padding: 34px 54px 70px; min-height: calc(100vh - 116px); }

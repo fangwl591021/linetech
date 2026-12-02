@@ -37,6 +37,7 @@ import {
 import { readTraining, updateTraining, useTraining, welcomeText, normalizeKeyword, ruleKeywords, ruleMessages, type ReplyRule } from './trainingState';
 
 import { AssetEditors } from './AssetEditors';
+import { CouponManager } from '../components/CouponManager';
 export type FeatureKey =
   | 'welcome'
   | 'autoreply'
@@ -59,6 +60,8 @@ export type FeatureKey =
 interface Props {
   feature: FeatureKey;
   onBack: () => void;
+  onOpenRichMenu?: () => void;
+  onOpenBroadcast?: () => void;
 }
 
 const featureTitles: Record<FeatureKey, string> = {
@@ -97,17 +100,18 @@ function Toast({ text }: { text: string }) {
   return text ? <div className="feature-toast">{text}</div> : null;
 }
 
-export function MobileFeaturePage({ feature, onBack }: Props) {
-  return <FeatureRouter feature={feature} onBack={onBack}/>;
+export function MobileFeaturePage(props: Props) {
+  return <FeatureRouter {...props}/>;
 }
 
-function FeatureRouter({ feature, onBack }: Props) {
+function FeatureRouter({ feature, onBack, onOpenRichMenu, onOpenBroadcast }: Props) {
   switch (feature) {
     case 'welcome': return <WelcomePage onBack={onBack}/>;
     case 'autoreply': return <AutoReplyPage onBack={onBack}/>;
     case 'richmessage': return <AssetEditors kind="richmessage" onBack={onBack}/>;
     case 'multipage': return <MultiPagePage onBack={onBack}/>;
-    case 'coupon': return <AssetEditors kind="coupon" onBack={onBack}/>;
+    case 'coupon': return <CouponManager mode="mobile" onBack={onBack}
+      onOpenRichMenu={onOpenRichMenu} onOpenBroadcast={onOpenBroadcast}/>;
     case 'stampcard': return <AssetEditors kind="stampcard" onBack={onBack}/>;
     case 'addfriend': return <AddFriendPage onBack={onBack}/>;
     case 'businessProfile': return <BusinessProfilePage onBack={onBack}/>;
