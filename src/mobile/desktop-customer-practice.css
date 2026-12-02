@@ -38,7 +38,7 @@
 }
 
 .customer-practice--desktop .customer-chat {
-  height: clamp(190px, calc(100dvh - 410px), 320px);
+  height: clamp(150px, calc(100dvh - 550px), 320px);
   overscroll-behavior-y: contain;
   background: #dceaf0;
 }

@@ -30,6 +30,7 @@ test('desktop keyword reply respects the selected overnight time and can be edit
   const title = '夜間預約桌機版';
   const renamed = '夜間預約手機版';
   const text = '晚安，我們已收到預約需求。';
+  await page.setViewportSize({ width: 1280, height: 825 });
   await page.clock.setFixedTime(new Date('2026-12-02T04:00:00Z'));
   await page.goto('/');
   await openDesktopAutoReply(page);
@@ -39,6 +40,9 @@ test('desktop keyword reply respects the selected overnight time and can be edit
   await keywords.getByRole('textbox', { name: '輸入關鍵字', exact: true }).fill('BOOK');
   await keywords.getByRole('button', { name: '新增', exact: true }).click();
   const openSchedule = desktop(page).getByRole('button', { name: /指定日期或時間/ });
+  const composerSend = await desktopCustomer(page).getByRole('button', { name: '傳送', exact: true }).boundingBox();
+  const modeSwitcher = await page.getByLabel('教學版本切換').boundingBox();
+  expect(composerSend.y + composerSend.height).toBeLessThan(modeSwitcher.y);
   await openSchedule.click();
   const schedule = scheduleDialog(page);
   await expect(schedule.getByRole('switch')).not.toBeChecked();
