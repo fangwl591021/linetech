@@ -339,6 +339,45 @@ const imageUploads = new Map();
 const asBlob = (canvas, type, quality) => new Promise((resolve, reject) => {
   canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('無法產生圖片，請更換圖片後再試。')), type, quality);
 });
+const menuDownloadLimit = 1_000_000;
+
+async function encodeMenuCanvas(canvas, format = 'image/png') {
+  if (format === 'image/png') {
+    const png = await asBlob(canvas, 'image/png');
+    if (png.type === 'image/png' && png.size < menuDownloadLimit) return png;
+  }
+  for (const quality of [.94, .86, .78, .70, .62, .54, .46, .38, .30, .22, .14, .06, .01]) {
+    const jpeg = await asBlob(canvas, 'image/jpeg', quality);
+    if (jpeg.type === 'image/jpeg' && jpeg.size < menuDownloadLimit) return jpeg;
+  }
+  throw new Error('圖片壓縮後仍無法小於 1 MB，請換較簡單的背景再試。');
+}
+
+async function loadDesignImages(design) {
+  const sources = [...new Set([design.bgImage, ...design.items.map(item => item.image)].filter(Boolean))];
+  sources.forEach(source => getImage(source));
+  await Promise.all(sources.map(source => {
+    const image = imageCache.get(source);
+    if (image.complete) {
+      if (image.naturalWidth) return Promise.resolve();
+      return Promise.reject(new Error('有圖片無法載入，請重新上傳該圖片後再試。'));
+    }
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => finish(new Error('圖片載入逾時，請重新上傳該圖片後再試。')), 15000);
+      const finish = error => {
+        clearTimeout(timer);
+        image.removeEventListener('load', loaded);
+        image.removeEventListener('error', failed);
+        if (error) reject(error); else resolve();
+      };
+      const loaded = () => finish();
+      const failed = () => finish(new Error('有圖片無法載入，請重新上傳該圖片後再試。'));
+      image.addEventListener('load', loaded, { once: true });
+      image.addEventListener('error', failed, { once: true });
+    });
+  }));
+}
+
 const asDataUrl = blob => new Promise((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(reader.result);
@@ -705,8 +744,32 @@ function toRichMenu(s){const errors=validate(s,true);if(errors.length)throw new 
 function modal(html){lastFocus=document.activeElement;$('modal').innerHTML=html;$('modalBackdrop').classList.remove('hidden');const first=$('modal').querySelector('button,input,select');if(first)first.focus()}
 function closeModal(){$('modalBackdrop').classList.add('hidden');if(lastFocus&&lastFocus.isConnected)lastFocus.focus()}
 function confirmModal(title,text,fn){modal('<h2 id="modalTitle"></h2><p id="confirmText"></p><div class="modal-actions"><button class="btn" id="cancelConfirm">取消</button><button class="btn primary" id="doConfirm">確定</button></div>');$('modalTitle').textContent=title;$('confirmText').textContent=text;$('cancelConfirm').onclick=closeModal;$('doConfirm').onclick=()=>{closeModal();fn()}}
-function exportDialog(){modal('<span class="eyebrow">READY TO CONNECT</span><h2 id="modalTitle">把你的品牌，帶到 LINE。</h2><p>圖片與按鈕設定分開下載，依你的使用方式選擇。</p><label class="field">圖片格式<select id="exportFormat"><option value="image/png">PNG · 純色、線條最清楚</option><option value="image/jpeg">JPG · 適合照片，檔案較小</option></select></label><button class="export-option" id="downloadImage" style="width:100%;background:#fff;text-align:left"><span style="font-size:24px">▧</span><div><b>下載選單圖片</b><span id="exportDimensions"></span></div><span style="margin-left:auto">↓</span></button><button class="export-option" id="downloadJson" style="width:100%;background:#fff;text-align:left"><span style="font-size:24px">{ }</span><div><b>下載 LINE 動作 JSON（選用）</b><span>供 Messaging API 使用。後台上傳只需圖片。</span></div><span style="margin-left:auto">↓</span></button><div class="action-note">圖片依 LINE 規格檢查 1MB 上限。若 PNG 太大，請選 JPG。回到 LINE OA 後台選擇同樣版型並上傳圖片，再逐格設定動作。</div><p id="exportStatus" class="small" role="status"></p><div class="modal-actions"><button class="btn" id="closeExport">完成</button></div>');$('exportDimensions').textContent=LAYOUTS[state.layout].label+' · 2500 × '+HEIGHTS[state.size]+' px · 不含編輯框線';$('closeExport').onclick=closeModal;$('downloadImage').onclick=exportImage;$('downloadJson').onclick=()=>{try{download(JSON.stringify(toRichMenu(state),null,2),safeName()+'-LINE動作.json','application/json');$('exportStatus').textContent='動作 JSON 已下載。'}catch(e){$('exportStatus').textContent=e.message;toast('請先修正畫面中的設定。')}}}
-async function exportImage(){const b=$('downloadImage');b.disabled=true;try{const sources=[...new Set([state.bgImage,...state.items.map(it=>it.image)].filter(Boolean))];sources.forEach(src=>getImage(src));const images=sources.map(src=>imageCache.get(src));await Promise.all(images.filter(im=>!im.complete).map(im=>new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true})})));if(images.some(im=>!im.naturalWidth))throw new Error('有圖片無法讀取，請重新上傳後再匯出。');const canvas=document.createElement('canvas');canvas.width=W;renderMenu(canvas,state);const format=$('exportFormat').value;let quality=.94;let blob=await new Promise(resolve=>canvas.toBlob(resolve,format,quality));if(!blob)throw new Error('無法匯出圖片，請換一張上傳圖片後再試。');while(format==='image/jpeg'&&blob.size>1000000&&quality>.35){quality-=.08;blob=await new Promise(resolve=>canvas.toBlob(resolve,format,quality))}if(blob.size>1000000)throw new Error('圖片超過 LINE 的 1MB 上限。請選 JPG，或減少照片內容後重試。');download(blob,safeName()+'.'+(format==='image/png'?'png':'jpg'));$('exportStatus').textContent='圖片已下載 · '+Math.round(blob.size/1024)+' KB · 2500 × '+HEIGHTS[state.size]+' px';}catch(e){$('exportStatus').textContent=e.message}finally{b.disabled=false}}
+function exportDialog(){modal('<span class="eyebrow">READY TO CONNECT</span><h2 id="modalTitle">把你的品牌，帶到 LINE。</h2><p>圖片與按鈕設定分開下載，依你的使用方式選擇。</p><label class="field">圖片格式<select id="exportFormat"><option value="image/png">PNG · 純色、線條最清楚</option><option value="image/jpeg">JPG · 適合照片，檔案較小</option></select></label><button class="export-option" id="downloadImage" style="width:100%;background:#fff;text-align:left"><span style="font-size:24px">▧</span><div><b>下載選單圖片</b><span id="exportDimensions"></span></div><span style="margin-left:auto">↓</span></button><button class="export-option" id="downloadJson" style="width:100%;background:#fff;text-align:left"><span style="font-size:24px">{ }</span><div><b>下載 LINE 動作 JSON（選用）</b><span>供 Messaging API 使用。後台上傳只需圖片。</span></div><span style="margin-left:auto">↓</span></button><div class="action-note">下載的圖片小於 1 MB。PNG 檔案過大時會自動改用 JPG，圖片尺寸維持相同。回到 LINE OA 後台選擇同樣版型並上傳圖片，再逐格設定動作。</div><p id="exportStatus" class="small" role="status"></p><div class="modal-actions"><button class="btn" id="closeExport">完成</button></div>');$('exportDimensions').textContent=LAYOUTS[state.layout].label+' · 2500 × '+HEIGHTS[state.size]+' px · 不含編輯框線';$('closeExport').onclick=closeModal;$('downloadImage').onclick=exportImage;$('downloadJson').onclick=()=>{try{download(JSON.stringify(toRichMenu(state),null,2),safeName()+'-LINE動作.json','application/json');$('exportStatus').textContent='動作 JSON 已下載。'}catch(e){$('exportStatus').textContent=e.message;toast('請先修正畫面中的設定。')}}}
+async function exportImage() {
+  const button = $('downloadImage');
+  const status = $('exportStatus');
+  const filename = safeName();
+  const format = $('exportFormat').value;
+  const design = clone(state);
+  button.disabled = true;
+  status.textContent = '正在產生圖片…';
+  try {
+    await loadDesignImages(design);
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    renderMenu(canvas, design);
+    const blob = await encodeMenuCanvas(canvas, format);
+    const isPng = blob.type === 'image/png';
+    download(blob, filename + (isPng ? '.png' : '.jpg'));
+    const actualFormat = isPng ? 'PNG' : format === 'image/png' ? '已轉為 JPG' : 'JPG';
+    status.textContent = '圖片已下載 · ' + actualFormat + ' · ' + blob.size.toLocaleString('zh-TW') +
+      ' 位元組 · ' + canvas.width + ' × ' + canvas.height + ' px';
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : '無法下載圖片，請再試一次。';
+  } finally {
+    button.disabled = false;
+  }
+}
 function validateDraft(raw) {
   if (!raw || ![1, 2, 3].includes(raw.schemaVersion) || !Object.hasOwn(HEIGHTS, raw.size) ||
       !['botanical', 'paper', 'minimal', 'dark', 'playful', 'wave', 'gradient', 'editorial'].includes(raw.style)) {
@@ -829,31 +892,6 @@ try {
   };
   const send = message => window.parent.postMessage(message, window.location.origin);
 
-  async function loadDesignImages(design) {
-    const sources = [...new Set([design.bgImage, ...design.items.map(item => item.image)].filter(Boolean))];
-    sources.forEach(source => getImage(source));
-    await Promise.all(sources.map(source => {
-      const image = imageCache.get(source);
-      if (image.complete) {
-        if (image.naturalWidth) return Promise.resolve();
-        return Promise.reject(new Error('有圖片無法載入，請重新上傳該圖片後再套用。'));
-      }
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => finish(new Error('圖片載入逾時，請重新上傳該圖片後再套用。')), 15000);
-        const finish = error => {
-          clearTimeout(timer);
-          image.removeEventListener('load', loaded);
-          image.removeEventListener('error', failed);
-          if (error) reject(error); else resolve();
-        };
-        const loaded = () => finish();
-        const failed = () => finish(new Error('有圖片無法載入，請重新上傳該圖片後再套用。'));
-        image.addEventListener('load', loaded, { once: true });
-        image.addEventListener('error', failed, { once: true });
-      });
-    }));
-  }
-
   applyButton.onclick = async () => {
     if (!sessionId || applying || !state || hasPendingImageUpload()) return;
     applying = true;
@@ -868,14 +906,7 @@ try {
       const canvas = document.createElement('canvas');
       canvas.width = W;
       renderMenu(canvas, design);
-      let blob = await asBlob(canvas, 'image/png');
-      if (blob.size > 1000000) {
-        for (const quality of [.94, .86, .78, .70, .62, .54, .46, .38, .30]) {
-          blob = await asBlob(canvas, 'image/jpeg', quality);
-          if (blob.size <= 1000000) break;
-        }
-      }
-      if (blob.size > 1000000) throw new Error('選單圖片仍超過 1MB，請減少照片內容或更換較簡單的背景後再套用。');
+      const blob = await encodeMenuCanvas(canvas);
       const imageDataUrl = await asDataUrl(blob);
       send({
         type: 'linetech:generator:apply',

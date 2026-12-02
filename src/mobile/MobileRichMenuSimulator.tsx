@@ -34,6 +34,7 @@ import { MobileFeaturePage } from './MobileFeaturePage';
 import type { FeatureKey } from './MobileFeaturePage';
 import {FriendGrowthPage, FriendGrowthPractice, type FriendTool} from './FriendGrowthPage';
 import { MobileMenuStep, CustomerPractice, emptyMenu } from './MobileMenuPractice';
+import { MobileMenuDownload } from './MobileMenuDownload';
 import type { MobileMenuConfig } from './MobileMenuPractice';
 import { MobileMenuList, MenuStatusBar, readMenuRecords, writeMenuRecords, menuState, type MenuRecord } from './MobileMenuList';
 import { useAssets, usableCoupons } from './trainingAssets';
@@ -447,6 +448,8 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
                   <li>圖片尺寸（小）：2500px × 843px</li>
                 </ul>
                 <button className="mobile-preset-btn" disabled={!canUpload} onClick={openPresetLibrary}>選擇預設圖片</button>
+                {selectedTemplate && imageDataUrl && <MobileMenuDownload imageDataUrl={imageDataUrl}
+                  filename={menuConfig.title.trim() || imageName} size={selectedTemplate.size} />}
                 {menuError&&<p role="alert" className="menu-practice-error">{menuError}</p>}
               </div>
               </div>
@@ -456,7 +459,7 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
             </div>
           )}
 
-          {(page==='step2'||page==='step3')&&selectedTemplate&&<MobileMenuStep step={page==='step2'?2:3} template={selectedTemplate} image={imageDataUrl} config={menuConfig} onChange={v=>{setMenuConfig(v);setDone(false);}} onBack={()=>setPage(page==='step3'?'step2':'step1')} done={done} onNext={()=>{if(page==='step2'){setPage('step3');return;}persistMenu(false);}}/>}
+          {(page==='step2'||page==='step3')&&selectedTemplate&&<MobileMenuStep step={page==='step2'?2:3} template={selectedTemplate} image={imageDataUrl} imageName={imageName} config={menuConfig} onChange={v=>{setMenuConfig(v);setDone(false);}} onBack={()=>setPage(page==='step3'?'step2':'step1')} done={done} onNext={()=>{if(page==='step2'){setPage('step3');return;}persistMenu(false);}}/>}
           {pickerOpen && (
             <div className="mobile-picker-overlay">
               <div className="mobile-picker-sheet">

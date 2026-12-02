@@ -5,6 +5,7 @@ import { readWelcomeMessages, useTraining, resolveRule, ruleMessages, welcomeTex
 import { useAssets, usableCoupons } from './trainingAssets';
 import { CouponPreview, grantCampaignCouponForPractice, grantCouponForPractice, type CouponPracticeSession } from '../components/CouponPreview';
 import { ReplyMessageContent } from './AutoReplyMessages';
+import { MobileMenuDownload } from './MobileMenuDownload';
 import type { TypedReplyMessage } from './replyMessageTypes';
 import './desktop-customer-practice.css';
 
@@ -30,8 +31,8 @@ export function validateMenu(config:MobileMenuConfig,template:RichMenuTemplate):
     return true;
   });
 }
-interface StepProps {step:2|3;template:RichMenuTemplate;image:string;config:MobileMenuConfig;onChange:(x:MobileMenuConfig)=>void;onNext:()=>void;onBack:()=>void;done:boolean}
-export function MobileMenuStep({step,template,image,config,onChange,onNext,onBack,done}:StepProps){
+interface StepProps {step:2|3;template:RichMenuTemplate;image:string;imageName:string;config:MobileMenuConfig;onChange:(x:MobileMenuConfig)=>void;onNext:()=>void;onBack:()=>void;done:boolean}
+export function MobileMenuStep({step,template,image,imageName,config,onChange,onNext,onBack,done}:StepProps){
   const patch=(p:Partial<MobileMenuConfig>)=>onChange({...config,...p});
   const assets=useAssets();
   const coupons=usableCoupons(assets);
@@ -46,7 +47,10 @@ export function MobileMenuStep({step,template,image,config,onChange,onNext,onBac
       <section className="official-form-section"><h3>設定選單列</h3><label>選單列顯示文字<input maxLength={14} value={config.barText} onChange={e=>patch({barText:e.target.value})}/></label><label>預設顯示方式<select value={config.show?'show':'hide'} onChange={e=>patch({show:e.target.value==='show'})}><option value="show">顯示</option><option value="hide">隱藏</option></select></label></section>
       {done&&<p role="status">已儲存至本機，未發布至 LINE。</p>}</>}
     </div>
-    <div className="menu-practice-footer"><button disabled={!valid||(step===3&&(!config.title.trim()||!dateValid||!config.barText.trim()))} onClick={onNext}>{step===2?'下一步':'儲存'}</button></div>
+    <div className={`menu-practice-footer${step===3?' menu-practice-complete-actions':''}`}>
+      {step===3 && <MobileMenuDownload imageDataUrl={image} filename={config.title.trim() || imageName} size={template.size} />}
+      <button disabled={!valid||(step===3&&(!config.title.trim()||!dateValid||!config.barText.trim()))} onClick={onNext}>{step===2?'下一步':'儲存'}</button>
+    </div>
   </div>;
 }
 type ChatMessage = {role:'friend'|'oa';text:string} | {role:'oa';message:TypedReplyMessage};

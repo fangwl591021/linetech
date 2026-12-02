@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Expand, List } from 'lucide-react';
+import { Download, Expand, List } from 'lucide-react';
 import type { ActionType, RichMenuAction, RichMenuDraft, RichMenuTemplate } from '../domain/types';
 import type { Coupon } from '../mobile/trainingAssets';
 import { readRichMenuImage, templates } from '../domain/templates';
@@ -7,6 +7,7 @@ import { DesktopPresetLibrary } from './DesktopPresetLibrary';
 import type { DesktopPresetResult } from './DesktopPresetLibrary';
 import { MenuGenerator } from './MenuGenerator';
 import { mergeGeneratedActions, prepareGeneratorDesign, type MenuGeneratorResult } from '../domain/menuGenerator';
+import { downloadRichMenuImage } from '../domain/richMenuDownload';
 
 interface Props {
   draft: RichMenuDraft;
@@ -38,6 +39,8 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [generatorOpen, setGeneratorOpen] = useState(false);
   const [imageMenuOpen, setImageMenuOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadFeedback, setDownloadFeedback] = useState<{ image: string; text: string; error?: boolean }>();
   const preparedGeneratorDesign = useMemo(() => generatorOpen ? prepareGeneratorDesign(
     draft.generatorDesign, draft.actions,
     draft.chatBarTextMode === 'custom' ? draft.chatBarText : '選單', draft.initialDisplay
@@ -109,13 +112,42 @@ export function RichMenuEditor({ draft, template, needsOfficialLayout, onChange,
     setGeneratorOpen(false);
   };
 
+  async function downloadImage() {
+    if (downloading || needsOfficialLayout || !draft.imageDataUrl) return;
+    const image = draft.imageDataUrl;
+    setDownloading(true);
+    setDownloadFeedback(undefined);
+    try {
+      const { bytes, filename } = await downloadRichMenuImage({
+        imageDataUrl: image,
+        filename: draft.title.trim() || draft.imageName,
+        size: template.size,
+      });
+      setDownloadFeedback({ image, text: `已開始下載 ${filename}（${bytes.toLocaleString('zh-TW')} 位元組）` });
+    } catch (error) {
+      setDownloadFeedback({ image, text: error instanceof Error ? error.message : '圖片下載失敗，請再試一次。', error: true });
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <section className="workspace-content editor-page">
       <div className="page-title rich-title-row">
         <div><h1>圖文選單</h1><p>可建立或編輯用戶可用的選單，於聊天室中提供多種功能及各類資訊讓好友進行查詢。</p></div>
-        <button className="btn primary" onClick={() => onSave()}>儲存</button>
+        <div className="rich-title-actions">
+          {!needsOfficialLayout && draft.imageDataUrl && <button type="button" className="btn secondary rich-download-button"
+            disabled={downloading} aria-busy={downloading} onClick={() => void downloadImage()}>
+            <Download size={16} aria-hidden="true" />{downloading ? '正在準備圖片…' : '下載選單圖片'}
+          </button>}
+          <button className="btn primary" onClick={() => onSave()}>儲存</button>
+        </div>
       </div>
-      <div className="editor-toolbar"><button className="btn secondary" onClick={() => onSave(true)}>儲存草稿</button></div>
+      <div className="editor-toolbar">
+        <button className="btn secondary" onClick={() => onSave(true)}>儲存草稿</button>
+        {downloadFeedback?.image === draft.imageDataUrl && <span className={`rich-download-feedback${downloadFeedback.error ? ' has-error' : ''}`}
+          role={downloadFeedback.error ? 'alert' : 'status'}>{downloadFeedback.text}</span>}
+      </div>
 
       <section className="form-section">
         <h2>基本設定</h2>

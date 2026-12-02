@@ -3,6 +3,7 @@ import {ChevronLeft,CircleHelp} from 'lucide-react';
 import type {SavedMenu} from './MobileMenuPractice';
 import {loadMenu} from './MobileMenuPractice';
 import {resolveMenuTemplate} from '../domain/menuGenerator';
+import {MobileMenuDownload} from './MobileMenuDownload';
 
 export interface MenuRecord extends SavedMenu {
   id:string;
@@ -43,25 +44,34 @@ export function MenuStatusBar(){
 export function MobileMenuList({records,tab,onTab,onCreate,onEdit,onBack,onHelp}:{records:MenuRecord[];tab:'scheduled'|'pending';onTab:(t:'scheduled'|'pending')=>void;onCreate:()=>void;onEdit:(r:MenuRecord)=>void;onBack:()=>void;onHelp:()=>void}){
   const now=Date.now();
   const current=records.find(r=>menuState(r,now)==='current');
+  const currentTemplate=current && resolveMenuTemplate(current.templateId,current.customTemplate);
   const visible=records.filter(r=>menuState(r,now)===tab);
   return <div className="oa-mobile-screen menu-tw-list-screen">
     <MenuStatusBar/>
     <div className="oa-mobile-header menu-tw-header"><button className="mobile-back" aria-label="返回" onClick={onBack}><ChevronLeft size={28}/></button><strong>圖文選單</strong><span/></div>
     <div className="menu-tw-list-scroll">
       <section className="menu-tw-current"><h3>目前顯示的選單 <button aria-label="目前顯示的選單說明" onClick={onHelp}><CircleHelp size={15}/></button></h3>
-        {current?<button className="menu-tw-current-item" onClick={()=>onEdit(current)}>{current.imageDataUrl&&<img src={current.imageDataUrl} alt="目前顯示的圖文選單"/>}<span>{current.config.title}</span></button>:<div className="menu-tw-current-empty">未顯示選單</div>}
+        {current?<><button className="menu-tw-current-item" onClick={()=>onEdit(current)}>{current.imageDataUrl&&<img src={current.imageDataUrl} alt="目前顯示的圖文選單"/>}<span>{current.config.title}</span></button>
+          {currentTemplate && current.imageDataUrl && <MobileMenuDownload imageDataUrl={current.imageDataUrl}
+            filename={current.config.title?.trim() || current.imageName || '圖文選單'} size={currentTemplate.size} />}
+        </>:<div className="menu-tw-current-empty">未顯示選單</div>}
       </section>
       <div className="menu-tw-tabs" role="tablist" aria-label="圖文選單狀態"><button role="tab" aria-selected={tab==='scheduled'} onClick={()=>onTab('scheduled')}>已預約</button><button role="tab" aria-selected={tab==='pending'} onClick={()=>onTab('pending')}>待設定</button></div>
       <div role="tabpanel" className="menu-tw-records">
         {!visible.length ? <div className="menu-tw-list-empty">尚無圖文選單</div> : visible.map(record => {
-          const needsOfficialLayout = !resolveMenuTemplate(record.templateId, record.customTemplate);
-          return <button className="menu-tw-record" key={record.id} onClick={() => onEdit(record)}>
-            {!needsOfficialLayout && record.imageDataUrl && <img src={record.imageDataUrl} alt=""/>}
-            <span><strong>{record.config.title || '未命名圖文選單'}</strong><small>{
-              needsOfficialLayout ? '請重新套用官方版型' : record.draft ? '本機草稿' :
-                record.config.start.replace('T', ' ') + ' ～ ' + record.config.end.replace('T', ' ')
-            }</small></span>
-          </button>;
+          const template = resolveMenuTemplate(record.templateId, record.customTemplate);
+          const title = record.config.title || '未命名圖文選單';
+          return <div className="menu-tw-record-group" role="group" aria-label={title} key={record.id}>
+            <button className="menu-tw-record" onClick={() => onEdit(record)}>
+              {template && record.imageDataUrl && <img src={record.imageDataUrl} alt=""/>}
+              <span><strong>{title}</strong><small>{
+                !template ? '請重新套用官方版型' : record.draft ? '本機草稿' :
+                  record.config.start.replace('T', ' ') + ' ～ ' + record.config.end.replace('T', ' ')
+              }</small></span>
+            </button>
+            {template && !record.draft && record.imageDataUrl && <MobileMenuDownload imageDataUrl={record.imageDataUrl}
+              filename={record.config.title?.trim() || record.imageName || '圖文選單'} size={template.size} />}
+          </div>;
         })}
       </div>
     </div>

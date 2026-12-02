@@ -71,7 +71,11 @@ button { cursor: pointer; }
 .landing-copy h2 { font-size:22px; line-height:1.5; margin-bottom:18px; }
 .landing-copy p { font-size:16px; line-height:1.65; margin:4px 0; }
 .create-landing { display:block; margin:70px auto 0; font-size:17px; }
-.rich-title-row { display:flex; align-items:flex-start; justify-content:space-between; }
+.rich-title-row { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.rich-title-actions { display:flex; flex:0 0 auto; align-items:center; gap:8px; }
+.rich-download-button { display:inline-flex; align-items:center; gap:6px; }
+.rich-download-feedback { display:inline-block; margin-left:12px; color:#176146; font-size:13px; overflow-wrap:anywhere; }
+.rich-download-feedback.has-error { color:#943529; }
 .editor-toolbar { border-bottom:1px solid #ddd; padding-bottom:17px; margin-bottom:0; }
 .form-section { padding:18px 0 24px; border-bottom:1px solid #ddd; }
 .form-section h2 { font-size:19px; margin:0 0 18px; font-weight:600; }
