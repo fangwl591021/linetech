@@ -81,11 +81,12 @@ export function CustomerPractice({template,image,config,context='menu'}:{templat
       onSessionChange={session=>setCouponSessions(current=>({...current,[coupon.id]:session}))} />
     :openedAsset==='reward'&&assets.reward?<><h3>集點卡</h3><div className="stamp-preview" style={{background:assets.reward.color}}><div className="stamp-dots">{Array.from({length:assets.reward.goal},(_,i)=><i key={i} style={{background:i<points?'#20382a':'#fff'}}/>)}</div><strong style={{color:'#fff'}}>{points} / {assets.reward.goal}</strong></div><button disabled={points>=assets.reward.goal} onClick={()=>setPoints(p=>Math.min(p+1,assets.reward!.goal))}>模擬發放 1 點</button><button disabled={points<assets.reward.goal||rewardTaken} onClick={()=>{
       const couponId=assets.reward?.couponId;
-      if (!couponId) return;
+      const rewardCoupon=assets.coupons.find(item=>item.id===couponId&&item.status==='saved');
+      if (!rewardCoupon) return;
       setRewardTaken(true);
-      setOpenedAsset(couponId);
-      setCouponSessions(current=>current[couponId]?.claims?.length ? current :
-        {...current,[couponId]:grantCouponForPractice(current[couponId])});
+      setOpenedAsset(rewardCoupon.id);
+      setCouponSessions(current=>current[rewardCoupon.id]?.claims?.length ? current :
+        {...current,[rewardCoupon.id]:grantCouponForPractice(current[rewardCoupon.id],undefined,rewardCoupon.timeZone)});
     }}>領取滿點禮</button></>:<p>找不到素材</p>}
     <small>教學測試資料，不會發放真實票券或點數。</small>
     </div>}

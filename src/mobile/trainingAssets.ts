@@ -1,10 +1,46 @@
 import { useEffect,useState } from 'react';
+
+export const couponBenefitTypes = ['折扣', '免費', '贈品', '現金回饋', '其他'] as const;
+export type CouponBenefitType = typeof couponBenefitTypes[number];
+export type CouponDiscountMode = 'amount' | 'percent' | 'strikethrough' | 'none';
+
+interface CouponEditorSettings {
+  startTime: string;
+  endTime: string;
+  timeZone: string;
+  showCode: boolean;
+  benefitType: CouponBenefitType;
+  discountMode: CouponDiscountMode;
+  discountAmount: string;
+  discountPercent: string;
+  originalPrice: string;
+  discountedPrice: string;
+}
+
 export type Coupon={
   id:string;name:string;type:string;start:string;end:string;details:string;image:string;
   publicListing:boolean;singleUse:boolean;code:string;condition:string;
   chance:string;winnerLimit:string;referrals:string;status:'draft'|'saved';
   introductionImage?:string;validityDays?:string;perUserLimit?:string;
-};
+} & Partial<CouponEditorSettings>;
+
+export const defaultCouponTimeZone = 'Asia/Taipei';
+export const couponTimeZones = [
+  { value: 'UTC', label: '(UTC+00:00) UTC' },
+  { value: 'Asia/Dubai', label: '(UTC+04:00) Asia/Dubai' },
+  { value: 'Asia/Kolkata', label: '(UTC+05:30) Asia/Kolkata' },
+  { value: 'Asia/Bangkok', label: '(UTC+07:00) Asia/Bangkok' },
+  { value: defaultCouponTimeZone, label: '(UTC+08:00) Asia/Taipei, Singapore' },
+  { value: 'Asia/Tokyo', label: '(UTC+09:00) Asia/Tokyo, Seoul' },
+];
+
+const couponStartTime = '00:00';
+const couponEndTime = '23:59';
+const defaultCouponDetails = [
+  '使用時請將優惠券出示給店員。',
+  '若此券限用一次，完成核銷或誤按使用後都不能恢復。',
+  '活動內容與使用期間可能調整或提前結束。',
+].join('\n');
 export type RichAsset={id:string;name:string;image:string;template:string;actions:{type:'連結'|'優惠券';value:string;label:string}[]};
 export type RewardCard={color:string;goal:number;expiry:string;couponId:string;published:boolean};
 export interface AssetData {coupons:Coupon[];richMessages:RichAsset[];reward:RewardCard|null}
@@ -13,15 +49,31 @@ const empty:AssetData={coupons:[],richMessages:[],reward:null};
 export function readAssets():AssetData{try{return {...empty,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{return empty;}}
 export function updateAssets(patch:Partial<AssetData>):boolean{try{localStorage.setItem(KEY,JSON.stringify({...readAssets(),...patch}));window.dispatchEvent(new Event(EVENT));return true;}catch{return false;}}
 export function useAssets(){const [data,setData]=useState(readAssets);useEffect(()=>{const reload=()=>setData(readAssets());window.addEventListener(EVENT,reload);window.addEventListener('storage',reload);return()=>{window.removeEventListener(EVENT,reload);window.removeEventListener('storage',reload);};},[]);return data;}
-export function couponDate(date = new Date()) {
-  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+export function couponDateTime(date = new Date(), timeZone?: string) {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23',
+  });
+  const parts = Object.fromEntries(formatter.formatToParts(date).map(part => [part.type, part.value]));
+  return `${parts.year.padStart(4, '0')}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+export function couponDate(date = new Date(), timeZone?: string) {
+  return couponDateTime(date, timeZone).slice(0, 10);
+}
+
+export function couponTimeZoneOffset(timeZone?: string, date = new Date()) {
+  const formatter = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName:'longOffset' });
+  const offset = formatter.formatToParts(date).find(part => part.type === 'timeZoneName')?.value;
+  return `UTC${offset?.slice(3) || '+00:00'}`;
 }
 
 export function getCouponStatus(coupon:Coupon, date = new Date()) {
   if (coupon.status === 'draft') return '草稿';
-  const today = couponDate(date);
-  if (coupon.end < today) return coupon.type === '好友介紹' ? '介紹時間結束' : '過期';
-  return today < coupon.start ? '即將生效' : '有效';
+  const now = couponDateTime(date, coupon.timeZone);
+  const start = `${coupon.start}T${coupon.startTime ?? couponStartTime}`;
+  const end = `${coupon.end}T${coupon.endTime ?? couponEndTime}`;
+  if (now > end) return coupon.type === '好友介紹' ? '介紹時間結束' : '過期';
+  return now < start ? '即將生效' : '有效';
 }
 
 export function usableCoupons(data:AssetData) {
@@ -31,30 +83,81 @@ export function usableCoupons(data:AssetData) {
   });
 }
 
-export function newTrainingCoupon(type: Coupon['type'] = '無條件'): Coupon {
+export function withCouponEditorDefaults(coupon: Coupon): Coupon & CouponEditorSettings {
   return {
-    id:crypto.randomUUID(), name:'', type, start:'', end:'', details:'', image:'',
-    publicListing:false, singleUse:true, code:'', condition:'', chance:'50',
-    winnerLimit:'', referrals:'1', status:'draft',
-    ...(type === '好友介紹' ? { introductionImage:'', validityDays:'7', perUserLimit:'1' } : {})
+    ...coupon,
+    startTime:coupon.startTime ?? couponStartTime,
+    endTime:coupon.endTime ?? couponEndTime,
+    timeZone:coupon.timeZone ?? defaultCouponTimeZone,
+    showCode:coupon.showCode ?? Boolean(coupon.code),
+    benefitType:coupon.benefitType ?? '折扣',
+    discountMode:coupon.discountMode ?? 'none',
+    discountAmount:coupon.discountAmount ?? '',
+    discountPercent:coupon.discountPercent ?? '',
+    originalPrice:coupon.originalPrice ?? '',
+    discountedPrice:coupon.discountedPrice ?? '',
+  };
+}
+
+export function newTrainingCoupon(type: Coupon['type'] = '無條件'): Coupon & CouponEditorSettings {
+  const start = couponDate(new Date(), defaultCouponTimeZone);
+  const end = new Date(`${start}T12:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 7);
+  return {
+    ...withCouponEditorDefaults({
+      id:crypto.randomUUID(), name:'', type, start, end:end.toISOString().slice(0, 10),
+      details:defaultCouponDetails, image:'', publicListing:false, singleUse:true, code:'', condition:'',
+      chance:'50', winnerLimit:'', referrals:'1', status:'draft',
+      ...(type === '好友介紹' ? { introductionImage:'', validityDays:'7', perUserLimit:'1' } : {}),
+    }),
+    discountMode:'amount',
   };
 }
 
 function validDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + 'T12:00:00');
-  return Number.isFinite(date.getTime()) && couponDate(date) === value;
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 const positiveInteger = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
+const validTime = (value: string) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+const validAmount = (value: string) => /^\d{1,7}$/.test(value);
 
 export function validateCoupon(coupon: Coupon): string {
   if (!coupon.name.trim() || coupon.name.length > 60) return '請輸入 60 字以內的優惠券名稱。';
   if (!['無條件', '抽獎', '好友介紹'].includes(coupon.type)) return '請選擇優惠券領取條件。';
-  if (!validDate(coupon.start) || !validDate(coupon.end) || coupon.end < coupon.start) {
-    return '請設定有效的開始與結束日期，結束日期須在開始日期當天或之後。';
+  const startTime = coupon.startTime ?? couponStartTime;
+  const endTime = coupon.endTime ?? couponEndTime;
+  if (!validDate(coupon.start) || !validDate(coupon.end) || !validTime(startTime) || !validTime(endTime)) {
+    return '請設定開始與結束的日期和時間。';
   }
-  if (coupon.details.length > 500) return '優惠券詳情最多 500 字。';
+  if (`${coupon.end}T${endTime}` < `${coupon.start}T${startTime}`) {
+    return '結束時間須在開始時間當下或之後。';
+  }
+  if (coupon.timeZone !== undefined && !couponTimeZones.some(zone => zone.value === coupon.timeZone)) {
+    return '請選擇優惠券有效期間的時區。';
+  }
+  if (coupon.details.length > 500) return '使用說明最多 500 字。';
+  if (coupon.condition.length > 30) return '使用條件最多 30 字。';
+  if (coupon.benefitType && !couponBenefitTypes.includes(coupon.benefitType)) return '請選擇優惠券類型。';
+  if (coupon.benefitType === '折扣' || coupon.benefitType === '現金回饋') {
+    if (coupon.discountMode === 'amount' && coupon.discountAmount && !validAmount(coupon.discountAmount)) {
+      return '金額最多可輸入 7 位數字。';
+    }
+    if (coupon.discountMode === 'percent' && coupon.discountPercent && !/^\d{1,2}$/.test(coupon.discountPercent)) {
+      return '百分比最多可輸入 2 位數字。';
+    }
+    if (coupon.benefitType === '折扣' && coupon.discountMode === 'strikethrough') {
+      const { originalPrice, discountedPrice } = coupon;
+      if (originalPrice || discountedPrice) {
+        if (!validAmount(originalPrice ?? '') || !validAmount(discountedPrice ?? '')) {
+          return '請填寫折扣前與折扣後的價格，各最多 7 位數字。';
+        }
+        if (Number(discountedPrice) >= Number(originalPrice)) return '折扣後價格需低於折扣前價格。';
+      }
+    }
+  }
   if (coupon.type === '抽獎') {
     const chance = Number(coupon.chance);
     if (!(chance > 0 && chance <= 100)) return '中獎機率需大於 0%，且不超過 100%。';

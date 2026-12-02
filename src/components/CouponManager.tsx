@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Gift, Share2, Ticket } from 'lucide-react';
 import {
+  couponBenefitTypes,
+  couponTimeZones,
+  defaultCouponTimeZone,
   deleteTrainingCoupon,
   getCouponStatus,
   newTrainingCoupon,
@@ -8,9 +11,10 @@ import {
   saveTrainingCoupon,
   useAssets,
   validateCoupon,
+  withCouponEditorDefaults,
   type Coupon,
 } from '../mobile/trainingAssets';
-import { CouponPreview } from './CouponPreview';
+import { CouponDesignPreview, CouponPreview } from './CouponPreview';
 import '../coupons.css';
 
 interface CouponManagerProps {
@@ -20,7 +24,7 @@ interface CouponManagerProps {
   onOpenBroadcast?: () => void;
 }
 
-type Screen = 'list' | 'type' | 'edit' | 'preview';
+type Screen = 'list' | 'type' | 'change-type' | 'edit' | 'preview';
 type PhotoField = 'image' | 'introductionImage';
 type StatusFilter = '全部' | ReturnType<typeof getCouponStatus>;
 
@@ -39,11 +43,17 @@ const statusTone = {
   介紹時間結束: 'expired',
 };
 
+const couponNamePlaceholder = '例：LINE好友專屬優惠券';
+
+function CouponCount({ value, limit }: { value: string; limit: number }) {
+  return <small className="coupon-field-count" aria-hidden="true">{value.length}/{limit}</small>;
+}
+
 export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }: CouponManagerProps) {
   const { coupons } = useAssets();
   const [screen, setScreen] = useState<Screen>('list');
   const [filter, setFilter] = useState<StatusFilter>('全部');
-  const [coupon, setCoupon] = useState(newTrainingCoupon);
+  const [coupon, setCoupon] = useState<Coupon>(newTrainingCoupon);
   const [editingTitle, setEditingTitle] = useState('建立優惠券');
   const [editorBack, setEditorBack] = useState<'list' | 'type'>('type');
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -69,8 +79,12 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
   const list = coupons.filter(item => filter === '全部' || getCouponStatus(item) === filter);
   const canPractice = Boolean(createdId && coupons.some(item => item.id === createdId) &&
     (onOpenRichMenu || onOpenBroadcast));
-  const title = screen === 'list' ? '優惠券' : screen === 'type' ? '選擇優惠券類型' :
+  const choosingCondition = screen === 'type' || screen === 'change-type';
+  const title = screen === 'list' ? '優惠券' : choosingCondition ? '選擇領取條件' :
     screen === 'preview' ? '優惠券預覽' : editingTitle;
+  const discount = coupon.benefitType === '折扣' || coupon.benefitType === '現金回饋';
+  const reward = coupon.benefitType === '現金回饋';
+  const codeVisible = coupon.showCode ?? Boolean(coupon.code);
 
   function change(patch: Partial<Coupon>) {
     setCoupon(current => ({ ...current, ...patch }));
@@ -89,11 +103,23 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
 
   function back() {
     if (editing) navigate(editorBack);
+    else if (screen === 'change-type') navigate('edit');
     else if (screen !== 'list') navigate('list');
     else onBack?.();
   }
 
   function start(type: Coupon['type']) {
+    if (screen === 'change-type') {
+      change({
+        type,
+        ...(type === '好友介紹' ? {
+          validityDays: coupon.validityDays ?? '7',
+          perUserLimit: coupon.perUserLimit ?? '1',
+        } : {}),
+      });
+      navigate('edit');
+      return;
+    }
     navigate('edit');
     setCoupon(newTrainingCoupon(type));
     setEditingTitle('建立優惠券');
@@ -103,7 +129,8 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
   function editOrCopy(current: Coupon) {
     const isDraft = current.status === 'draft';
     navigate('edit');
-    setCoupon(isDraft ? { ...current } : { ...current, id: newTrainingCoupon(current.type).id, status: 'draft' });
+    const editorCoupon = withCouponEditorDefaults(current);
+    setCoupon(isDraft ? editorCoupon : { ...editorCoupon, id: newTrainingCoupon(current.type).id, status: 'draft' });
     setEditingTitle(isDraft ? '編輯優惠券' : '複製優惠券');
     setEditorBack('list');
   }
@@ -146,6 +173,24 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
     }
   }
 
+  const saveButtons = <>
+    <button type="button" className="coupon-button secondary" disabled={!coupon.name.trim() || Boolean(uploading)}
+      onClick={() => save('draft')}>儲存草稿</button>
+    <button type="button" className="coupon-button coupon-button--primary" disabled={Boolean(validation || uploading)}
+      onClick={() => save('saved')}>儲存</button>
+  </>;
+
+  function amountField(field: 'discountAmount' | 'discountPercent' | 'originalPrice' | 'discountedPrice',
+    label: string, placeholder: string, unit: string, disabled: boolean, limit = 7) {
+    const value = coupon[field] ?? '';
+    return <div className="coupon-counted-control">
+      <input aria-label={label} inputMode="numeric" maxLength={limit} placeholder={placeholder} value={value} disabled={disabled}
+        onChange={event => change({ [field]: event.currentTarget.value.replace(/[^0-9]/g, '') })} />
+      <span className="coupon-unit">{unit}</span>
+      <CouponCount value={value} limit={limit} />
+    </div>;
+  }
+
   const body = <div className="asset-editor-body coupon-flow-body" ref={scrollRef}>
     {notice && <p className="coupon-feedback" role="status">{notice}</p>}
     {error && <p className="coupon-feedback coupon-feedback--error" role="alert">{error}</p>}
@@ -172,7 +217,7 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
             {item.image ? <img src={item.image} alt="" /> : <span className="coupon-tile-icon"><Ticket size={20} aria-hidden="true" /></span>}
             <div className="coupon-record-copy">
               <strong>{item.name}</strong>
-              <small>{item.type}{item.start && item.end ? ` · ${item.start} ～ ${item.end}` : ''}</small>
+              <small>{item.type}{item.benefitType ? ` · ${item.benefitType}` : ''}{item.start && item.end ? ` · ${item.start} ～ ${item.end}` : ''}</small>
             </div>
             <span className={`coupon-status coupon-status--${statusTone[status]}`}>{status}</span>
             <div className="coupon-record-actions">
@@ -190,7 +235,7 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
       </div>}
     </>}
 
-    {screen === 'type' && <div className="coupon-type-list">
+    {choosingCondition && <div className="coupon-type-list">
       {couponTypes.map(({ name, description, icon: Icon }) => <button type="button" key={name} aria-label={name} onClick={() => start(name)}>
         <span className="coupon-tile-icon"><Icon aria-hidden="true" size={20} /></span>
         <div><strong>{name}</strong><span>{description}</span></div>
@@ -199,87 +244,166 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
     </div>}
 
     {editing && <div className="coupon-form-grid">
-      <section className="coupon-fieldset">
-        <h2>基本內容</h2>
-        <p className="coupon-type-text">{coupon.type}優惠券</p>
-        <label className="coupon-field">優惠券名稱
-          <input maxLength={60} required value={coupon.name} onChange={event => change({ name: event.currentTarget.value })} />
-        </label>
-        <div className="coupon-date-fields">
-          <label className="coupon-field">{referral ? '介紹開始日期' : '開始日期'}
-            <input type="date" required value={coupon.start} onChange={event => change({ start: event.currentTarget.value })} />
+      <div className="coupon-edit-form">
+        <section className="coupon-fieldset">
+          <h2>基本設定</h2>
+          <div className="coupon-field">
+            <span>領取條件</span>
+            <div className="coupon-condition-choice">
+              <strong>{coupon.type}</strong>
+              <button type="button" className="coupon-button" onClick={() => navigate('change-type')}>變更</button>
+            </div>
+          </div>
+          <label className="coupon-field">優惠券名稱
+            <span className="coupon-counted-control">
+              <input aria-label="優惠券名稱" maxLength={60} required placeholder={couponNamePlaceholder} value={coupon.name}
+                onChange={event => change({ name: event.currentTarget.value })} />
+              <CouponCount value={coupon.name} limit={60} />
+            </span>
           </label>
-          <label className="coupon-field">{referral ? '介紹結束日期' : '結束日期'}
-            <input type="date" required value={coupon.end} onChange={event => change({ end: event.currentTarget.value })} />
-          </label>
-        </div>
-        <label className="coupon-field">主要圖片（選填）
-          <input aria-label="優惠券圖片" aria-describedby="coupon-photo-guidance" type="file" accept="image/jpeg,image/png" disabled={Boolean(uploading)}
-            onChange={event => {
-              void upload(event.currentTarget.files?.[0], 'image');
-              event.currentTarget.value = '';
-            }} />
-        </label>
-        <p className="coupon-type-text" id="coupon-photo-guidance">JPG 或 PNG，最多 10 MB，建議 1 MB 以內。</p>
-        {coupon.image && <div className="coupon-form-photo">
-          <img className="asset-upload-preview" src={coupon.image} alt="優惠券圖片預覽" />
-          <button type="button" className="coupon-button" onClick={() => change({ image: '' })} disabled={Boolean(uploading)}>移除主要圖片</button>
-        </div>}
-        <label className="coupon-field">優惠券詳情（選填）
-          <textarea aria-label="優惠券詳情" rows={4} maxLength={500} value={coupon.details} onChange={event => change({ details: event.currentTarget.value })} />
-        </label>
-        {referral && <>
-          <label className="coupon-field">介紹頁首圖
-            <input aria-describedby="coupon-photo-guidance" type="file" accept="image/jpeg,image/png" disabled={Boolean(uploading)}
+          <p className="coupon-type-text">請勿輸入姓名等個人資訊。</p>
+        </section>
+
+        <section className="coupon-fieldset">
+          <h2>優惠券設定</h2>
+          <fieldset className="coupon-period">
+            <legend>{referral ? '介紹期間' : '有效期間'}</legend>
+            <div className="coupon-date-fields">
+              <label className="coupon-field">{referral ? '介紹開始日期' : '開始日期'}
+                <input type="date" required value={coupon.start} onChange={event => change({ start: event.currentTarget.value })} />
+              </label>
+              <label className="coupon-field">開始時間
+                <input type="time" required value={coupon.startTime ?? '00:00'} onChange={event => change({ startTime: event.currentTarget.value })} />
+              </label>
+              <label className="coupon-field">{referral ? '介紹結束日期' : '結束日期'}
+                <input type="date" required value={coupon.end} onChange={event => change({ end: event.currentTarget.value })} />
+              </label>
+              <label className="coupon-field">結束時間
+                <input type="time" required value={coupon.endTime ?? '23:59'} onChange={event => change({ endTime: event.currentTarget.value })} />
+              </label>
+            </div>
+            <label className="coupon-field coupon-time-zone">時區
+              <select aria-label="時區" value={coupon.timeZone ?? defaultCouponTimeZone}
+                onChange={event => change({ timeZone: event.currentTarget.value })}>
+                {couponTimeZones.map(zone => <option value={zone.value} key={zone.value}>{zone.label}</option>)}
+              </select>
+            </label>
+          </fieldset>
+          <label className="coupon-field">照片（選填）
+            <input aria-label="優惠券圖片" aria-describedby="coupon-photo-guidance" type="file" accept="image/jpeg,image/png" disabled={Boolean(uploading)}
               onChange={event => {
-                void upload(event.currentTarget.files?.[0], 'introductionImage');
+                void upload(event.currentTarget.files?.[0], 'image');
                 event.currentTarget.value = '';
               }} />
           </label>
-          {coupon.introductionImage && <div className="coupon-form-photo">
-            <img className="asset-upload-preview" src={coupon.introductionImage} alt="介紹頁首圖預覽" />
-            <button type="button" className="coupon-button" onClick={() => change({ introductionImage: '' })} disabled={Boolean(uploading)}>移除首圖</button>
+          <p className="coupon-type-text" id="coupon-photo-guidance">JPG 或 PNG，最多 10 MB，建議 1 MB 以內。</p>
+          {coupon.image && <div className="coupon-form-photo">
+            <img className="asset-upload-preview" src={coupon.image} alt="優惠券圖片預覽" />
+            <button type="button" className="coupon-button" onClick={() => change({ image: '' })} disabled={Boolean(uploading)}>移除主要圖片</button>
           </div>}
-          <div className="coupon-date-fields">
-            <label className="coupon-field">領取後有效天數
-              <input type="number" min={1} step={1} required value={coupon.validityDays ?? ''} onChange={event => change({ validityDays: event.currentTarget.value })} />
+          <label className="coupon-field">使用說明
+            <textarea aria-label="使用說明" rows={5} maxLength={500} value={coupon.details} onChange={event => change({ details: event.currentTarget.value })} />
+            <CouponCount value={coupon.details} limit={500} />
+          </label>
+          {referral && <>
+            <label className="coupon-field">介紹頁首圖
+              <input aria-describedby="coupon-photo-guidance" type="file" accept="image/jpeg,image/png" disabled={Boolean(uploading)}
+                onChange={event => {
+                  void upload(event.currentTarget.files?.[0], 'introductionImage');
+                  event.currentTarget.value = '';
+                }} />
             </label>
-            <label className="coupon-field">每人領取上限
-              <input type="number" min={1} step={1} required value={coupon.perUserLimit ?? ''} onChange={event => change({ perUserLimit: event.currentTarget.value })} />
-            </label>
-          </div>
-        </>}
-        {uploading && <p className="coupon-type-text" role="status">圖片處理中…</p>}
-      </section>
+            {coupon.introductionImage && <div className="coupon-form-photo">
+              <img className="asset-upload-preview" src={coupon.introductionImage} alt="介紹頁首圖預覽" />
+              <button type="button" className="coupon-button" onClick={() => change({ introductionImage: '' })} disabled={Boolean(uploading)}>移除首圖</button>
+            </div>}
+            <div className="coupon-date-fields">
+              <label className="coupon-field">領取後有效天數
+                <input type="number" min={1} step={1} required value={coupon.validityDays ?? ''} onChange={event => change({ validityDays: event.currentTarget.value })} />
+              </label>
+              <label className="coupon-field">每人領取上限
+                <input type="number" min={1} step={1} required value={coupon.perUserLimit ?? ''} onChange={event => change({ perUserLimit: event.currentTarget.value })} />
+              </label>
+            </div>
+          </>}
+          {uploading && <p className="coupon-type-text" role="status">圖片處理中…</p>}
+        </section>
 
-      <section className="coupon-fieldset">
-        <h2>使用設定</h2>
-        <label className="coupon-check">
-          <input type="checkbox" checked={coupon.publicListing} onChange={event => change({ publicListing: event.currentTarget.checked })} />
-          <span>刊登至 LY 服務（模擬）</span>
-        </label>
-        <label className="coupon-field">使用次數
-          <select value={coupon.singleUse ? 'one' : 'many'} onChange={event => change({ singleUse: event.currentTarget.value === 'one' })}>
-            <option value="one">一次</option>
-            <option value="many">多次</option>
-          </select>
-        </label>
-        <label className="coupon-field">優惠券序號（選填）
-          <input value={coupon.code} onChange={event => change({ code: event.currentTarget.value })} />
-        </label>
-        <label className="coupon-field">使用條件（選填）
-          <textarea rows={3} value={coupon.condition} onChange={event => change({ condition: event.currentTarget.value })} />
-        </label>
-        {coupon.type === '抽獎' && <>
-          <label className="coupon-field">中獎機率 (%)
-            <input type="number" min={1} max={100} step={1} required value={coupon.chance} onChange={event => change({ chance: event.currentTarget.value })} />
+        <section className="coupon-fieldset">
+          <h2>使用設定</h2>
+          {!referral && <fieldset className="coupon-radio-group">
+            <legend>刊登至LY服務</legend>
+            <label><input type="radio" name="coupon-listing" checked={!coupon.publicListing} onChange={() => change({ publicListing: false })} />不刊登</label>
+            <label><input type="radio" name="coupon-listing" checked={coupon.publicListing} onChange={() => change({ publicListing: true })} />刊登</label>
+            <p className="coupon-type-text">{coupon.type === '抽獎'
+              ? '抽獎優惠券選擇刊登後，會列在基本檔案與優惠券一覽。'
+              : '刊登可讓更多人找到優惠券。持有優惠券連結的用戶仍可開啟。'}此設定為教學模擬。</p>
+          </fieldset>}
+          <fieldset className="coupon-radio-group">
+            <legend>可使用次數</legend>
+            <label><input type="radio" name="coupon-usage" checked={coupon.singleUse} onChange={() => change({ singleUse: true })} />僅限1次</label>
+            <label><input type="radio" name="coupon-usage" checked={!coupon.singleUse} onChange={() => change({ singleUse: false })} />不限次數</label>
+          </fieldset>
+          <fieldset className="coupon-radio-group">
+            <legend>優惠券序號</legend>
+            <label><input type="radio" name="coupon-serial" checked={!codeVisible} onChange={() => change({ showCode: false })} />隱藏</label>
+            <label><input type="radio" name="coupon-serial" checked={codeVisible} onChange={() => change({ showCode: true })} />顯示</label>
+            {codeVisible && <label className="coupon-field coupon-serial-input">序號
+              <input type="text" value={coupon.code} onChange={event => change({ code: event.currentTarget.value })} />
+            </label>}
+          </fieldset>
+          <label className="coupon-field">優惠券類型
+            <select aria-label="優惠券類型" value={coupon.benefitType ?? '折扣'}
+              onChange={event => {
+                const benefitType = event.currentTarget.value as Coupon['benefitType'];
+                change({
+                  benefitType,
+                  ...(benefitType === '現金回饋' && coupon.discountMode === 'strikethrough' ? { discountMode: 'amount' } : {}),
+                });
+              }}>
+              {couponBenefitTypes.map(type => <option key={type} value={type}>{type}</option>)}
+            </select>
           </label>
-          <label className="coupon-field">中獎人數上限（選填）
-            <input type="number" min={1} max={999999} step={1} value={coupon.winnerLimit} onChange={event => change({ winnerLimit: event.currentTarget.value })} />
+          {discount && <fieldset className="coupon-radio-group coupon-discount">
+            <legend>{reward ? '回饋方式' : '折扣方式'}</legend>
+            <div className="coupon-discount-row">
+              <label><input type="radio" name="coupon-discount" checked={coupon.discountMode === 'amount'} onChange={() => change({ discountMode: 'amount' })} />{reward ? '元回饋' : '元折抵'}</label>
+              {amountField('discountAmount', reward ? '回饋金額' : '折抵金額', '100', '元', coupon.discountMode !== 'amount')}
+            </div>
+            <div className="coupon-discount-row">
+              <label><input type="radio" name="coupon-discount" checked={coupon.discountMode === 'percent'} onChange={() => change({ discountMode: 'percent' })} />{reward ? '%回饋' : '%折抵'}</label>
+              {amountField('discountPercent', reward ? '回饋百分比' : '折抵百分比', '10', '%', coupon.discountMode !== 'percent', 2)}
+            </div>
+            {!reward && <>
+              <label><input type="radio" name="coupon-discount" checked={coupon.discountMode === 'strikethrough'} onChange={() => change({ discountMode: 'strikethrough' })} />刪除線</label>
+              <div className="coupon-discount-row"><span>折扣前</span>{amountField('originalPrice', '折扣前', '1,200', '元', coupon.discountMode !== 'strikethrough')}</div>
+              <div className="coupon-discount-row"><span>折扣後</span>{amountField('discountedPrice', '折扣後', '1,000', '元', coupon.discountMode !== 'strikethrough')}</div>
+            </>}
+            <label><input type="radio" name="coupon-discount" checked={coupon.discountMode === 'none'} onChange={() => change({ discountMode: 'none' })} />不設定</label>
+          </fieldset>}
+          <label className="coupon-field">使用條件
+            <span className="coupon-counted-control">
+              <input aria-label="使用條件" maxLength={30} placeholder="例：消費滿 450 元可使用" value={coupon.condition} onChange={event => change({ condition: event.currentTarget.value })} />
+              <CouponCount value={coupon.condition} limit={30} />
+            </span>
           </label>
-        </>}
-        {referral && <p className="coupon-type-text">介紹活動在本機模擬。已儲存的優惠券可在預覽中試領。</p>}
-      </section>
+          {coupon.type === '抽獎' && <>
+            <label className="coupon-field">中獎機率 (%)
+              <input type="number" min={1} max={100} step={1} required value={coupon.chance} onChange={event => change({ chance: event.currentTarget.value })} />
+            </label>
+            <label className="coupon-field">中獎人數上限（選填）
+              <input type="number" min={1} max={999999} step={1} value={coupon.winnerLimit} onChange={event => change({ winnerLimit: event.currentTarget.value })} />
+            </label>
+          </>}
+          {referral && <p className="coupon-type-text">介紹活動在本機模擬。已儲存的優惠券可在預覽中試領。</p>}
+        </section>
+      </div>
+      <aside className="coupon-design-preview" aria-label="即時顧客預覽">
+        <details open>
+          <summary>即時預覽</summary>
+          <CouponDesignPreview coupon={coupon} />
+        </details>
+      </aside>
     </div>}
 
     {screen === 'preview' && (preview ? <CouponPreview key={preview.id} coupon={preview} /> :
@@ -298,6 +422,7 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
       <h1>{title}</h1>
       <p>Linetech 本機教學</p>
     </header>}
+    {editing && !mobile && <div className="coupon-top-actions" role="group" aria-label="表單上方的儲存操作">{saveButtons}</div>}
     {body}
     {screen === 'list' && <footer className="asset-editor-footer coupon-flow-footer">
       <button type="button" className="coupon-button coupon-button--primary" onClick={() => navigate('type')}>
@@ -306,10 +431,7 @@ export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }:
     </footer>}
     {editing && <footer className="asset-editor-footer coupon-flow-footer">
       {validation && <span className="coupon-validation">{validation}</span>}
-      <button type="button" className="coupon-button secondary" disabled={!coupon.name.trim() || Boolean(uploading)}
-        onClick={() => save('draft')}>儲存草稿</button>
-      <button type="button" className="coupon-button coupon-button--primary" disabled={Boolean(validation || uploading)}
-        onClick={() => save('saved')}>儲存</button>
+      {saveButtons}
     </footer>}
   </section>;
 }
