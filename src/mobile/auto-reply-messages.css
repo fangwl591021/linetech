@@ -108,7 +108,8 @@
 }
 
 audio.auto-reply-media {
-  width: min(250px, 100%);
+  width: 250px;
+  height: 40px;
 }
 
 .auto-reply-sticker { font-size: 35px; }

@@ -103,7 +103,7 @@ test('a daily schedule uses its selected time zone and accepts time windows that
   await checkDeliveredAt(page, '2026-12-02T15:16:00Z', reply, 2);
 });
 
-test('the five message slots offer the nine Taiwan picker formats and deliver a photo and a coupon together', async ({ page }) => {
+test('the five message slots offer the nine Taiwan picker formats and deliver a photo, a coupon, and audio', async ({ page }) => {
   const coupon = {
     id: 'auto-reply-test-coupon',
     type: '無條件',
@@ -152,17 +152,38 @@ test('the five message slots offer the nine Taiwan picker formats and deliver a 
   await add.first().click();
   await messagePicker(page).getByRole('button', { name: '優惠券', exact: true }).click();
   await wizard(page).getByRole('combobox', { name: '選擇優惠券', exact: true }).selectOption(coupon.id);
+  await add.first().click();
+  await messagePicker(page).getByRole('button', { name: '語音訊息', exact: true }).click();
+  const wave = Buffer.alloc(1644);
+  wave.write('RIFF', 0);
+  wave.writeUInt32LE(wave.length - 8, 4);
+  wave.write('WAVEfmt ', 8);
+  wave.writeUInt32LE(16, 16);
+  wave.writeUInt16LE(1, 20);
+  wave.writeUInt16LE(1, 22);
+  wave.writeUInt32LE(8000, 24);
+  wave.writeUInt32LE(16000, 28);
+  wave.writeUInt16LE(2, 32);
+  wave.writeUInt16LE(16, 34);
+  wave.write('data', 36);
+  wave.writeUInt32LE(wave.length - 44, 40);
+  await wizard(page).getByLabel('選擇語音訊息', { exact: true }).setInputFiles({
+    name: 'reply-audio.wav', mimeType: 'audio/wav', buffer: wave,
+  });
+  await expect(wizard(page).locator('audio')).toBeVisible();
   await wizard(page).getByRole('button', { name: '預覽', exact: true }).click();
   const preview = wizard(page).getByRole('dialog', { name: '預覽', exact: true });
   await expect(preview.getByRole('img', { name: '回應照片', exact: true })).toBeVisible();
   await expect(preview).toContainText(coupon.name);
+  await expect(preview.locator('audio')).toBeVisible();
   await preview.getByRole('button', { name: '關閉預覽', exact: true }).click();
   await wizard(page).getByRole('button', { name: '啟用', exact: true }).click();
   await page.getByRole('textbox', { name: '顧客訊息', exact: true }).fill('你好');
   await page.locator('.customer-input').getByRole('button', { name: '傳送', exact: true }).click();
   const reply = page.locator('.customer-bubble.oa');
-  await expect(reply).toHaveCount(2);
+  await expect(reply).toHaveCount(3);
   await expect(reply.nth(0).getByRole('img', { name: '回應照片', exact: true })).toBeVisible();
+  await expect(reply.nth(2).locator('audio')).toBeVisible();
   await reply.nth(1).getByRole('button', { name: coupon.name, exact: true }).click();
   const couponDetails = page.getByRole('article', { name: '優惠券預覽', exact: true });
   await expect(couponDetails).toContainText(coupon.name);
