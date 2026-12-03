@@ -13,6 +13,7 @@ import type { RichMenuDraft } from './domain/types';
 import { isTopPage, type DesktopEntry, type DesktopModule, type DesktopTopPage } from './domain/desktopModules';
 import { useAssets, usableCoupons } from './mobile/trainingAssets';
 import { useTraining } from './mobile/trainingState';
+import { LessonLauncher } from './lessons/LessonLauncher';
 
 const STORAGE_KEY = 'linetech.richmenu.v01';
 const DesktopAutoReply = lazy(() => import('./components/DesktopAutoReply'));
@@ -191,7 +192,8 @@ export default function App({ onShareCoupon, initialModule }: { onShareCoupon: (
 
   return (
     <div className="app-shell">
-      <TopBar page={isTopPage(module) ? module : 'home'} onNavigate={navigateTop} />
+      <TopBar page={isTopPage(module) ? module : 'home'} onNavigate={navigateTop}
+        lesson={<LessonLauncher current={module} mode="desktop" onPractice={page => navigate(page)} />} />
       <div className="body-shell">
         <Sidebar active={module} onNavigate={navigate} />
         <main className="main-stage">

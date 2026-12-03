@@ -39,6 +39,8 @@ import type { MobileMenuConfig } from './MobileMenuPractice';
 import { MobileMenuList, MenuStatusBar, readMenuRecords, writeMenuRecords, menuState, type MenuRecord } from './MobileMenuList';
 import { useAssets, usableCoupons } from './trainingAssets';
 import { readWelcomeMessages, useTraining } from './trainingState';
+import { LessonLauncher } from '../lessons/LessonLauncher';
+import type { DesktopModule } from '../domain/desktopModules';
 
 type MobilePage = 'home' | 'menu-list' | 'step1' | 'step2' | 'step3' | 'broadcast' | 'feature';
 type SizeTab = 'compact' | 'large';
@@ -60,7 +62,11 @@ const homeItems = [
   { label: '設定', icon: Settings, key: 'settings' },
   { label: 'Help', icon: CircleHelp, key: 'help' },
   { label: '擴充功能', icon: Puzzle, key: 'extensions' }
-];
+] as const;
+
+const mobileLessonModules = new Set<DesktopModule>([
+  'dashboard', 'chat', 'analytics', 'notifications', ...homeItems.map(item => item.key),
+]);
 
 function TemplateThumb({ template, selected, onClick }: { template: RichMenuTemplate; selected: boolean; onClick: () => void }) {
   return (
@@ -194,6 +200,7 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
   const currentMenu=menuRecords.find(record=>menuState(record)==='current');
   const isMenuEditor=['step1','step2','step3'].includes(page);
   const isCouponLesson = page === 'feature' && activeFeature === 'coupon';
+  const currentLesson = page === 'feature' ? activeFeature : page === 'broadcast' ? 'broadcast' : page === 'home' ? 'dashboard' : 'rich-menu';
   const shownTemplate=isMenuEditor?selectedTemplate:resolveMenuTemplate(currentMenu?.templateId,currentMenu?.customTemplate);
   const shownImage = shownTemplate ? (isMenuEditor ? imageDataUrl : currentMenu?.imageDataUrl ?? '') : '';
   const shownConfig=isMenuEditor?menuConfig:currentMenu?.config??emptyMenu;
@@ -335,7 +342,11 @@ export function MobileRichMenuSimulator({ initialBroadcastCouponId, onExitInitia
           <strong>手機版 LINEOA建置模擬器</strong>
           <span>LINE OA Training ・ Build 2026.11.25-RC7.3</span>
         </div>
-        <button onClick={reset}>重新開始</button>
+        <div className="mobile-lesson-controls">
+          <LessonLauncher current={currentLesson} mode="mobile" available={mobileLessonModules}
+            onPractice={module => module === 'dashboard' ? setPage('home') : openFeature(module)} />
+          <button onClick={reset}>重新開始</button>
+        </div>
       </div>
 
       <div className="mobile-training-layout">

@@ -1,0 +1,10 @@
+.lesson-launcher { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:6px 10px; border:1px solid #b5d6c4; border-radius:7px; background:#eef8f1; color:#185938; font:inherit; font-size:14px; font-weight:700; white-space:nowrap; }
+.lesson-launcher:hover { background:#e2f1e7; }
+.lesson-launcher:focus-visible { outline:2px solid #256749; outline-offset:2px; }
+.mobile-training-head .mobile-lesson-controls { display:flex; flex:none; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.mobile-training-head .mobile-lesson-controls .lesson-launcher { color:#185938; background:#eef8f1; border-color:#b5d6c4; }
+@media (max-width:520px) {
+  .mobile-training-head { flex-wrap:wrap; gap:8px; }
+  .mobile-training-head .mobile-lesson-controls { justify-content:flex-start; }
+  .mobile-training-head .mobile-lesson-controls button { min-height:44px; }
+}

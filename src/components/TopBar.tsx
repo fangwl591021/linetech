@@ -1,7 +1,8 @@
 import { Bell, HelpCircle, Settings } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { desktopTopPages, type DesktopTopPage } from '../domain/desktopModules';
 
-export function TopBar({ page, onNavigate }: { page: DesktopTopPage; onNavigate: (page: DesktopTopPage) => void }) {
+export function TopBar({ page, onNavigate, lesson }: { page: DesktopTopPage; onNavigate: (page: DesktopTopPage) => void; lesson?: ReactNode }) {
   return (
     <>
       <header className="topbar">
@@ -19,6 +20,7 @@ export function TopBar({ page, onNavigate }: { page: DesktopTopPage; onNavigate:
           <span>💬 回應模式：聊天</span>
         </div>
         <div className="topbar-actions">
+          {lesson}
           <button type="button" className="topbar-tool" aria-label="通知" onClick={() => onNavigate('notifications')}><Bell size={19} /></button>
           <span className="avatar">T</span>
           <span>Tony-LINE@</span>
