@@ -70,6 +70,7 @@ test('configured reward hotspots share points and a single earned coupon between
     }));
   });
   await page.goto('/');
+  await page.locator('.sidebar').getByRole('button', { name: '圖文選單', exact: true }).click();
   const phone = page.locator('.simulator-panel');
   await phone.getByRole('button', { name: '熱區 B', exact: true }).click();
   await expect(phone).toContainText('舊稿自由文字集點卡');
@@ -97,6 +98,7 @@ test('configured reward hotspots share points and a single earned coupon between
   await expect(coupon).toContainText('已核銷');
 
   await page.getByRole('button', { name: '電腦版', exact: true }).click();
+  await page.locator('.sidebar').getByRole('button', { name: '圖文選單', exact: true }).click();
   await phone.getByRole('button', { name: '熱區 A', exact: true }).click();
   await desktopReward.getByRole('button', { name: '查看已領取的滿點禮', exact: true }).click();
   await expect(desktopReward.getByRole('article', { name: '優惠券預覽', exact: true })).toContainText('已核銷');

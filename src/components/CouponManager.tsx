@@ -22,6 +22,7 @@ import '../coupons.css';
 
 interface CouponManagerProps {
   mode: 'desktop' | 'mobile';
+  initialCreate?: boolean;
   onBack?: () => void;
   onOpenRichMenu?: () => void;
   onOpenBroadcast?: (couponId: string) => void;
@@ -61,14 +62,14 @@ function CouponCount({ value, limit }: { value: string; limit: number }) {
   return <small className="coupon-field-count" aria-hidden="true">{value.length}/{limit}</small>;
 }
 
-export function CouponManager({ mode, onBack, onOpenRichMenu, onOpenBroadcast }: CouponManagerProps) {
+export function CouponManager({ mode, initialCreate = false, onBack, onOpenRichMenu, onOpenBroadcast }: CouponManagerProps) {
   const { coupons } = useAssets();
-  const [screen, setScreen] = useState<Screen>('list');
+  const [screen, setScreen] = useState<Screen>(initialCreate ? 'edit' : 'list');
   const [filter, setFilter] = useState<StatusFilter>('全部');
   const [coupon, setCoupon] = useState<Coupon>(newTrainingCoupon);
   const [validityMode, setValidityMode] = useState<ReferralValidityMode>('7');
   const [editingTitle, setEditingTitle] = useState('建立優惠券');
-  const [editorBack, setEditorBack] = useState<'list' | 'type'>('type');
+  const [editorBack, setEditorBack] = useState<'list' | 'type'>(initialCreate ? 'list' : 'type');
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);

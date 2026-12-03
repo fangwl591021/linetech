@@ -19,9 +19,9 @@ const newPage = (): MultiPageAsset['pages'][number] => ({
 const newQuestion = (): SurveyAsset['questions'][number] => ({ id: crypto.randomUUID(), prompt: '', choices: ['', ''] });
 const today = () => couponDate(new Date(), defaultCouponTimeZone);
 
-export function DesktopMessageAssets({ kind }: { kind: AssetKind }) {
+export function DesktopMessageAssets({ kind, initialCreate = false }: { kind: AssetKind; initialCreate?: boolean }) {
   const assets = useAssets();
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialCreate ? '' : null);
   const [notice, setNotice] = useState('');
   const records = kind === 'multipage' ? assets.multiPageMessages : kind === 'survey' ? assets.surveys : assets.advancedVideos;
   const survey = assets.surveys.find(record => record.id === selected);

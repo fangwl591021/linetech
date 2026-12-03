@@ -14,9 +14,10 @@ export type DesktopTopPage = typeof desktopTopPages[number][0] | 'settings' | 'n
 export type DesktopModule = Exclude<DesktopTopPage, 'home'> |
   'rich-menu' | 'coupon' | 'autoreply' | 'ai-reply' | 'welcome' | 'broadcast' | 'step-message' |
   'richmessage' | 'multipage' | 'advanced-video' | 'stampcard' | 'survey' | 'lineTouch' |
-  'audience' | 'line-tag' | 'addfriend' | 'billing';
+  'audience' | 'line-tag' | 'addfriend' | 'billing' | 'dashboard' | 'latest';
 
-export type DesktopWorkspaceModule = Exclude<DesktopModule, 'rich-menu' | 'coupon' | 'autoreply' | 'welcome'>;
+export type DesktopWorkspaceModule = Exclude<DesktopModule, 'rich-menu' | 'coupon' | 'autoreply' | 'welcome' | 'dashboard'>;
+export type DesktopEntry = 'create';
 
 export const isTopPage = (module: DesktopModule): module is Exclude<DesktopTopPage, 'home'> =>
   desktopTopPages.some(([page]) => page === module) || ['settings', 'notifications', 'help'].includes(module);

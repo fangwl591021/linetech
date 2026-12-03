@@ -8,9 +8,9 @@ const uid=()=>Date.now()+'-'+Math.random().toString(36).slice(2);
 const newRich=():RichAsset=>({id:uid(),name:'',image:'',template:'1',actions:[{type:'連結',value:'',label:''}]});
 const newReward=():RewardCard=>({color:'#06c755',goal:10,expiry:'最後一次使用後 6 個月',couponId:'',published:false});
 const validUrl=(x:string)=>{try{return ['http:','https:'].includes(new URL(x).protocol)}catch{return false;}};
-export function AssetEditors({kind,onBack}:{kind:Kind;onBack:()=>void}){
+export function AssetEditors({kind,onBack,initialCreate=false}:{kind:Kind;onBack:()=>void;initialCreate?:boolean}){
  const assets=useAssets();
- const [page,setPage]=useState<'list'|'edit'>('list');
+ const [page,setPage]=useState<'list'|'edit'>(initialCreate?'edit':'list');
  const [rich,setRich]=useState(newRich);
  const [reward,setReward]=useState(()=>assets.reward||newReward());
  const [error,setError]=useState('');

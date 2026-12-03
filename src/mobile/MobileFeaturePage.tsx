@@ -34,6 +34,7 @@ export type FeatureKey =
 
 interface Props {
   feature: FeatureKey;
+  initialCreate?: boolean;
   onBack: () => void;
   onOpenRichMenu?: () => void;
   onOpenBroadcast?: (couponId: string) => void;
@@ -42,11 +43,11 @@ interface Props {
 }
 
 export function MobileFeaturePage(props: Props) {
-  const { feature, onBack, onOpenRichMenu, onOpenBroadcast, onOpenFeature, onOpenDesktopMultiPage } = props;
+  const { feature, initialCreate, onBack, onOpenRichMenu, onOpenBroadcast, onOpenFeature, onOpenDesktopMultiPage } = props;
   switch (feature) {
     case 'welcome': return <WelcomePage onBack={onBack}/>;
     case 'autoreply': return <AutoReplyPage onBack={onBack}/>;
-    case 'richmessage': return <AssetEditors kind="richmessage" onBack={onBack}/>;
+    case 'richmessage': return <AssetEditors kind="richmessage" onBack={onBack} initialCreate={initialCreate}/>;
     case 'multipage': return <MultiPagePage onBack={onBack} onOpenDesktopMultiPage={onOpenDesktopMultiPage}/>;
     case 'coupon': return <CouponManager mode="mobile" onBack={onBack}
       onOpenRichMenu={onOpenRichMenu} onOpenBroadcast={onOpenBroadcast}/>;

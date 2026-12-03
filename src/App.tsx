@@ -10,7 +10,7 @@ import type { CouponPracticeSession } from './components/CouponPreview';
 import { defaultTemplate, templates } from './domain/templates';
 import { isSafeMenuUri, resolveMenuTemplate } from './domain/menuGenerator';
 import type { RichMenuDraft } from './domain/types';
-import { isTopPage, type DesktopModule, type DesktopTopPage } from './domain/desktopModules';
+import { isTopPage, type DesktopEntry, type DesktopModule, type DesktopTopPage } from './domain/desktopModules';
 import { useAssets, usableCoupons } from './mobile/trainingAssets';
 import { useTraining } from './mobile/trainingState';
 
@@ -18,6 +18,7 @@ const STORAGE_KEY = 'linetech.richmenu.v01';
 const DesktopAutoReply = lazy(() => import('./components/DesktopAutoReply'));
 const DesktopWelcome = lazy(() => import('./components/DesktopWelcome'));
 const DesktopWorkspace = lazy(() => import('./components/DesktopWorkspace'));
+const DesktopHome = lazy(() => import('./components/DesktopHome').then(mod => ({ default: mod.DesktopHome })));
 
 function localDate(offsetDays = 0) {
   const d = new Date();
@@ -59,7 +60,8 @@ function loadDraft(): RichMenuDraft {
 }
 
 export default function App({ onShareCoupon, initialModule }: { onShareCoupon: (couponId: string) => void; initialModule?: DesktopModule }) {
-  const [module, setModule] = useState<DesktopModule>(initialModule ?? 'rich-menu');
+  const [module, setModule] = useState<DesktopModule>(initialModule ?? 'dashboard');
+  const [entry, setEntry] = useState<DesktopEntry>();
   const [page, setPage] = useState<'landing'|'editor'>('landing');
   const [draft, setDraft] = useState<RichMenuDraft>(() => loadDraft());
   const [templateOpen, setTemplateOpen] = useState(false);
@@ -78,8 +80,10 @@ export default function App({ onShareCoupon, initialModule }: { onShareCoupon: (
   const coupons = usableCoupons(assets);
   const openedCoupon = assets.coupons.find(coupon => coupon.id === couponId && coupon.status === 'saved');
 
-  function navigate(next: DesktopModule) {
+  function navigate(next: DesktopModule, nextEntry?: DesktopEntry) {
     setModule(next);
+    setEntry(nextEntry);
+    if (next === 'rich-menu' && nextEntry === 'create') setPage('editor');
     setCouponId(null);
     setRewardOpen(false);
     window.scrollTo(0, 0);
@@ -88,7 +92,7 @@ export default function App({ onShareCoupon, initialModule }: { onShareCoupon: (
   function navigateTop(next: DesktopTopPage) {
     if (next === 'home') {
       setPage('landing');
-      navigate('rich-menu');
+      navigate('dashboard');
     } else {
       navigate(next);
     }
@@ -103,6 +107,7 @@ export default function App({ onShareCoupon, initialModule }: { onShareCoupon: (
   useEffect(() => {
     if (initialModule) {
       setModule(initialModule);
+      setEntry(undefined);
       setCouponId(null);
     }
   }, [initialModule]);
@@ -191,16 +196,21 @@ export default function App({ onShareCoupon, initialModule }: { onShareCoupon: (
         <Sidebar active={module} onNavigate={navigate} />
         <main className="main-stage">
           <div className="oa-workspace">
-            {module === 'autoreply' || module === 'welcome' ? <Suspense fallback={<p className="workspace-content" role="status">載入訊息設定…</p>}>
+            {module === 'dashboard' ? <Suspense fallback={<p className="workspace-content" role="status">載入主頁…</p>}>
+              <DesktopHome onNavigate={navigate} />
+            </Suspense> : module === 'autoreply' || module === 'welcome' ? <Suspense fallback={<p className="workspace-content" role="status">載入訊息設定…</p>}>
               {module === 'welcome' ? <DesktopWelcome /> : <DesktopAutoReply />}
             </Suspense> : module === 'coupon' ? <CouponManager
+              key={entry ?? 'list'}
               mode="desktop"
-              onBack={() => setModule('rich-menu')}
-              onOpenRichMenu={() => { setPage('editor'); setModule('rich-menu'); }}
+              initialCreate={entry === 'create'}
+              onBack={() => navigate('rich-menu')}
+              onOpenRichMenu={() => navigate('rich-menu', 'create')}
               onOpenBroadcast={onShareCoupon}
             /> : module !== 'rich-menu' ? (
               <Suspense fallback={<p className="workspace-content" role="status">載入教學功能…</p>}>
-                <DesktopWorkspace key={module} kind={module} onNavigate={navigate} onBack={() => navigateTop('home')} />
+                <DesktopWorkspace key={module + ':' + (entry ?? 'list')} kind={module} onNavigate={navigate}
+                  initialCreate={entry === 'create'} onBack={() => navigateTop('home')} />
               </Suspense>
             ) : page === 'landing' ? (
               <RichMenuLanding onCreate={() => setPage('editor')} />
@@ -215,7 +225,7 @@ export default function App({ onShareCoupon, initialModule }: { onShareCoupon: (
                 onBack={() => setPage('landing')}
                 coupons={coupons}
                 reward={assets.reward}
-                onOpenCoupons={() => { setModule('coupon'); setCouponId(null); }}
+                onOpenCoupons={() => navigate('coupon')}
                 onOpenRewards={() => navigate('stampcard')}
               />
             )}

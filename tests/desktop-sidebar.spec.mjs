@@ -28,6 +28,7 @@ test('desktop sidebar highlights implemented modules even when another page is s
 
   const richMenu = moduleButton('圖文選單');
   const coupon = moduleButton('優惠券');
+  await richMenu.click();
   await expect(richMenu).toHaveAttribute('aria-current', 'page');
   const selectedBackground = await richMenu.evaluate(button => getComputedStyle(button).backgroundColor);
   const unselectedBackground = await coupon.evaluate(button => getComputedStyle(button).backgroundColor);

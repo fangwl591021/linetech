@@ -22,6 +22,7 @@ type Choice = { id: string; name: string };
 interface Props {
   onBack: () => void;
   initialCouponId?: string;
+  initialCreate?: boolean;
   embedded?: boolean;
 }
 
@@ -121,9 +122,9 @@ function MessagePreview({ messages, assets, preview }: {
   </div>;
 }
 
-export function MobileBroadcastSimulator({ onBack, initialCouponId, embedded = false }: Props) {
+export function MobileBroadcastSimulator({ onBack, initialCouponId, initialCreate = false, embedded = false }: Props) {
   const assets = useAssets();
-  const [page, setPage] = useState<BroadcastPage>(initialCouponId ? 'create' : 'list');
+  const [page, setPage] = useState<BroadcastPage>(initialCouponId || initialCreate ? 'create' : 'list');
   const [returnToCoupon, setReturnToCoupon] = useState(Boolean(initialCouponId));
   const [status, setStatus] = useState<BroadcastStatus>('已預約傳送');
   const [records, setRecords] = useState(readBroadcastRecords);

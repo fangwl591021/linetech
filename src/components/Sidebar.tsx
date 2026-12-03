@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import {
-  BarChart3, Database, Megaphone, MessageCircleReply, MessagesSquare, PackageOpen, Users, UserRoundPlus,
+  BarChart3, Database, Megaphone, MessageCircleReply, MessagesSquare, PackageOpen, PanelLeftClose, PanelLeftOpen, Users, UserRoundPlus,
   type LucideIcon,
 } from 'lucide-react';
-import type { DesktopModule } from '../domain/desktopModules';
+import type { DesktopEntry, DesktopModule } from '../domain/desktopModules';
 
 type Entry = { id: DesktopModule; label: string };
 
@@ -35,9 +36,18 @@ const navigation: ({ icon: LucideIcon } & (Entry | { label: string; children: En
   { icon: UserRoundPlus, id: 'addfriend', label: '增加好友人數' },
 ];
 
-export function Sidebar({ active, onNavigate }: { active: DesktopModule; onNavigate: (page: DesktopModule) => void }) {
-  return <aside className="sidebar">
-    <nav aria-label="教學功能">
+export function Sidebar({ active, onNavigate }: {
+  active: DesktopModule;
+  onNavigate: (page: DesktopModule, entry?: DesktopEntry) => void;
+}) {
+  const [expanded, setExpanded] = useState(true);
+  return <aside className={expanded ? 'sidebar' : 'sidebar sidebar--collapsed'}>
+    <button type="button" className="sidebar-display-switch" aria-expanded={expanded} aria-controls="desktop-feature-nav"
+      onClick={() => setExpanded(value => !value)}>
+      {expanded ? <PanelLeftClose size={17} aria-hidden="true" /> : <PanelLeftOpen size={17} aria-hidden="true" />}
+      <span>{expanded ? '收合選單' : '展開選單'}</span>
+    </button>
+    <nav aria-label="教學功能" id="desktop-feature-nav" hidden={!expanded}>
       {navigation.map(entry => {
         const Icon = entry.icon;
         if ('children' in entry) return <details className="desktop-nav-group" key={entry.label} open>
@@ -47,10 +57,17 @@ export function Sidebar({ active, onNavigate }: { active: DesktopModule; onNavig
           {entry.children.map(child => <button key={child.id} type="button" className="subnav desktop-subnav"
             aria-current={active === child.id ? 'page' : undefined} onClick={() => onNavigate(child.id)}>{child.label}</button>)}
         </details>;
-        return <button key={entry.id} type="button" className="nav-row desktop-direct-nav"
-          aria-current={active === entry.id ? 'page' : undefined} onClick={() => onNavigate(entry.id)}>
-          <Icon size={19} /><span>{entry.label}</span><span className="arrow" aria-hidden="true">›</span>
-        </button>;
+        return <div key={entry.id}>
+          <button type="button" className="nav-row desktop-direct-nav"
+            aria-current={active === entry.id ? 'page' : undefined} onClick={() => onNavigate(entry.id)}>
+            <Icon size={19} /><span>{entry.label}</span><span className="arrow" aria-hidden="true">›</span>
+          </button>
+          {entry.id === 'broadcast' && <div className="desktop-broadcast-nav">
+            <button type="button" className="subnav desktop-subnav" onClick={() => onNavigate('broadcast')}>訊息一覽</button>
+            <button type="button" className="subnav desktop-subnav" aria-label="從側欄建立新訊息"
+              onClick={() => onNavigate('broadcast', 'create')}>建立新訊息</button>
+          </div>}
+        </div>;
       })}
     </nav>
   </aside>;
